@@ -1,0 +1,60 @@
+/*
+ * 전역 디자인 토큰.
+ * 유채색은 아래 4개만 사용한다. 버튼·배지·강조·배경 면에 쓰고, 글자는 대비를 위해 무채색(남색)을 쓴다.
+ */
+:root {
+  --color-green: #b6e893;
+  --color-pink: #ff94db;
+  --color-lime: #b6d800;
+  --color-sky: #e5f0fe;
+
+  --color-white: #ffffff;
+  --color-cream: #fef7ed;
+  --color-cream-deep: #f3eadb;
+  --color-navy: #0c1a4d;
+  --color-navy-soft: rgba(12, 26, 77, 0.62);
+  --color-navy-faint: rgba(12, 26, 77, 0.38);
+
+  --radius-chunky: 28px;
+  --radius-card: 24px;
+  --radius-input: 18px;
+
+  --font-family-base:
+    'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family-base);
+  background: var(--color-cream);
+  color: var(--color-navy);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-navy);
+  outline-offset: 2px;
+}
