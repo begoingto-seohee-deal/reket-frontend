@@ -69,7 +69,7 @@ defineProps({
 }
 
 .primary {
-  background: var(--color-pink);
+  background: var(--color-red);
 }
 
 .secondary {

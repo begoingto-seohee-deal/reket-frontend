@@ -36,7 +36,7 @@ defineProps({
 }
 
 .error {
-  background: var(--color-pink);
+  background: var(--color-red);
 }
 
 .mark {

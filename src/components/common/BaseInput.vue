@@ -77,7 +77,7 @@ input:disabled {
 }
 
 .has-error input {
-  border-color: var(--color-pink);
+  border-color: var(--color-red);
   background: var(--color-white);
 }
 
@@ -87,7 +87,7 @@ input:disabled {
   color: var(--color-navy-soft);
 }
 
-/* 에러 문구는 분홍 글자 대신 남색 글자 + 분홍 점으로 표시해 대비를 확보한다. */
+/* 에러 문구는 붉은 글자 대신 남색 글자 + 붉은 점으로 표시해 대비를 확보한다. */
 .message.error {
   color: var(--color-navy);
   display: flex;
@@ -100,7 +100,7 @@ input:disabled {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-pink);
+  background: var(--color-red);
   flex-shrink: 0;
 }
 </style>

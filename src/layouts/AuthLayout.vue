@@ -92,7 +92,7 @@ defineProps({
 }
 
 .visual-copy mark {
-  background: var(--color-pink);
+  background: var(--color-red);
   color: inherit;
   padding: 0 10px;
   border-radius: 14px;
