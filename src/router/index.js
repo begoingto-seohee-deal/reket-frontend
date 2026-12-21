@@ -18,6 +18,11 @@ const router = createRouter({
       name: 'signup',
       component: () => import('@/views/auth/SignupView.vue'),
     },
+    {
+      path: '/stores/:storeId',
+      name: 'store-detail',
+      component: () => import('@/views/store/StoreDetailView.vue'),
+    },
   ],
 })
 
