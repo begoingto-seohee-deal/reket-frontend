@@ -1,46 +1,22 @@
-import { computed, onScopeDispose, ref, toValue } from 'vue'
-import dayjs from 'dayjs'
+import { computed, toValue } from 'vue'
+import { parseServerDateTime, useServerClock } from '@/composables/useServerClock'
 
-const TICK_INTERVAL_MS = 1000
 const MS_PER_SECOND = 1000
 const MS_PER_MINUTE = 60 * MS_PER_SECOND
 const MS_PER_HOUR = 60 * MS_PER_MINUTE
 const MS_PER_DAY = 24 * MS_PER_HOUR
 
-// 카드마다 타이머를 만들지 않도록, 구독자가 있는 동안 하나의 1초 타이머를 공유한다.
-const now = ref(Date.now())
-let subscriberCount = 0
-let tickTimerId = null
-
-function subscribe() {
-  subscriberCount += 1
-  if (subscriberCount === 1) {
-    now.value = Date.now()
-    tickTimerId = setInterval(() => {
-      now.value = Date.now()
-    }, TICK_INTERVAL_MS)
-  }
-}
-
-function unsubscribe() {
-  subscriberCount -= 1
-  if (subscriberCount === 0) {
-    clearInterval(tickTimerId)
-    tickTimerId = null
-  }
-}
-
 /**
- * 목표 시각까지 남은 시간을 계산한다.
- * 서버 시각 API가 없어 브라우저 시계를 쓰므로 사용자 안내용으로만 사용하고,
- * 판매 상태(OPEN/UPCOMING/CLOSED) 판단은 서버 응답을 따른다.
+ * 목표 시각(서버 LocalDateTime)까지 남은 시간을 서버 기준 시각으로 계산한다.
+ * 사용자 안내용이며, 판매 상태(OPEN/UPCOMING/CLOSED) 판단은 서버 응답을 따른다.
  */
 export function useCountdown(target) {
-  subscribe()
-  onScopeDispose(unsubscribe)
+  const { now } = useServerClock()
 
   const remainingMs = computed(() => {
-    const targetTime = dayjs(toValue(target))
+    const value = toValue(target)
+    if (!value) return 0
+    const targetTime = parseServerDateTime(value)
     if (!targetTime.isValid()) return 0
     return Math.max(0, targetTime.valueOf() - now.value)
   })
