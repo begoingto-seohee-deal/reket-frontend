@@ -8,6 +8,16 @@ const router = createRouter({
       name: 'event-list',
       component: () => import('@/views/event/EventListView.vue'),
     },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/auth/LoginView.vue'),
+    },
+    {
+      path: '/signup',
+      name: 'signup',
+      component: () => import('@/views/auth/SignupView.vue'),
+    },
   ],
 })
 

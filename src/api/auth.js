@@ -1,5 +1,12 @@
 import client from './client'
 
+// 응답 data: { userId, email, name, phoneNumber }
+export function signup({ email, password, name, phoneNumber }) {
+  return client
+    .post('/api/v1/auth/signup', { email, password, name, phoneNumber })
+    .then((response) => response.data.data)
+}
+
 // 응답 data: { accessToken, tokenType, expiresIn, refreshToken, refreshExpiresIn }
 export function login({ email, password }) {
   return client
