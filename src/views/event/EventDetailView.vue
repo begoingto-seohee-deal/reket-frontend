@@ -80,13 +80,18 @@ watch(isFinished, (finished) => {
 <template>
   <DefaultLayout>
     <RouterLink to="/" class="back text-link">← 이벤트 목록</RouterLink>
-    <p v-if="loading" role="status">이벤트를 불러오는 중이에요.</p>
+    <p v-if="loading && !event" role="status">이벤트를 불러오는 중이에요.</p>
     <h1 v-else-if="missing" class="page-title">이벤트를 찾을 수 없어요</h1>
-    <div v-else-if="errorMessage" class="error">
+    <div v-else-if="errorMessage && !event" class="error">
       <BaseAlert tone="error">{{ errorMessage }}</BaseAlert>
       <BaseButton variant="secondary" @click="loadDetail">다시 시도</BaseButton>
     </div>
+    <!-- 오픈 시각의 재조회 중이거나 실패해도 보고 있던 정보는 유지한다. -->
     <template v-else-if="event">
+      <div v-if="errorMessage" class="error refresh-error">
+        <BaseAlert tone="error">최신 정보를 불러오지 못했어요. {{ errorMessage }}</BaseAlert>
+        <BaseButton variant="secondary" @click="loadDetail">다시 시도</BaseButton>
+      </div>
       <section class="hero" aria-labelledby="event-title">
         <EventThumbnail class="cover" :image-url="event.imageUrl" :color-seed="event.eventId" />
         <div class="summary">
@@ -123,7 +128,7 @@ watch(isFinished, (finished) => {
       <section aria-labelledby="product-title">
         <h2 id="product-title" class="section-title">판매 상품</h2>
         <p v-if="!products.length" class="text-description">등록된 상품이 없어요.</p>
-        <ul v-else class="products">
+        <ul v-else class="products" :class="{ refreshing: loading }" :aria-busy="loading">
           <li v-for="product in products" :key="product.productId">
             <img v-if="product.imageUrl" :src="product.imageUrl" alt="" loading="lazy" />
             <div class="product-info">
@@ -157,6 +162,9 @@ watch(isFinished, (finished) => {
   display: grid;
   justify-items: start;
   gap: 10px;
+}
+.refresh-error {
+  margin-bottom: 24px;
 }
 .hero {
   display: grid;
@@ -221,6 +229,9 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 16px;
+}
+.products.refreshing {
+  opacity: 0.5;
 }
 .products li {
   display: flex;
