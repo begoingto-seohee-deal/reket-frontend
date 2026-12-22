@@ -66,10 +66,12 @@ watch(
 // 첫 제출 전에는 입력 중에 오류를 띄우지 않고, 제출을 시도한 뒤부터 바로바로 알려준다.
 const hasTriedSubmit = ref(false)
 const clientErrors = computed(() => validateStoreForm(form))
+// 서버 오류는 제출한 값에 대한 판단이므로, 사용자가 그 칸을 고치면 다음 제출 전이라도 감춘다.
+const submittedValues = ref({})
 const errors = computed(() => {
   const visible = hasTriedSubmit.value ? { ...clientErrors.value } : {}
   for (const [field, message] of Object.entries(props.serverFieldErrors)) {
-    if (message) visible[field] = message
+    if (message && form[field] === submittedValues.value[field]) visible[field] = message
   }
   return visible
 })
@@ -82,6 +84,7 @@ const imageButtonLabel = computed(() =>
 function handleSubmit() {
   hasTriedSubmit.value = true
   if (hasFormError(clientErrors.value)) return
+  submittedValues.value = { ...form }
   emit('submit', toStorePayload(form))
 }
 </script>
