@@ -50,6 +50,19 @@ const router = createRouter({
       component: () => import('@/views/seller/StoreManageView.vue'),
       meta: { requiresAuth: true },
     },
+    // 이벤트는 상점을 고른 뒤 등록한다. 고른 상점은 storeId 쿼리로 넘긴다.
+    {
+      path: '/seller/events',
+      name: 'seller-events',
+      component: () => import('@/views/seller/EventManageView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/seller/events/new',
+      name: 'seller-event-new',
+      component: () => import('@/views/seller/EventCreateView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 })
 
