@@ -42,8 +42,7 @@ defineProps({
   height: 56px;
   padding: 0 28px;
   border-radius: 999px;
-  font-size: 16px;
-  font-weight: 900;
+  font: var(--font-action);
   display: inline-flex;
   align-items: center;
   justify-content: center;
