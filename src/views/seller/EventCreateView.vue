@@ -60,22 +60,37 @@ const titleError = computed(() => {
 })
 const imageUrlError = computed(() => validateImageUrl(form.imageUrl))
 
-// 판매 시작이 이미 지난 이벤트는 상품을 등록할 수 없어(PRODUCT_REGISTRATION_CLOSED) 백엔드도 등록을 막는다.
-// 서버가 입력 시각을 서버 시간대로 해석하므로, 같은 기준과 서버 보정 시각으로 미리 안내한다.
-const startAtPastIssue = computed(() => {
-  if (!form.startAt || parseServerDateTime(form.startAt).valueOf() > now.value) return null
-  return { field: 'startAt', kind: 'past', message: '판매 시작은 지금 이후로 정해 주세요.' }
+// 백엔드는 판매 시작 10분 전부터 일정 수정·삭제를 막고(EVENT_UPDATE_RESTRICTED), 상품은 판매 시작 전에만 등록할 수 있다.
+// 그보다 가까운 시작 시각으로 등록하면 상품도 일정도 바꿀 수 없는 이벤트가 열린다. 등록 API에는 이 검사가 없어
+// 수정 API(INVALID_EVENT_START_AT)와 같은 기준으로 화면에서 막는다. 서버가 입력 시각을 서버 시간대로 해석하므로 서버 보정 시각으로 비교한다.
+const MIN_START_LEAD_MINUTES = 10
+const MS_PER_MINUTE = 60 * 1000
+// 입력은 분 단위라, 가장 이른 시작 시각을 다음 분으로 올려 고를 수 있는 최솟값과 검사 기준을 맞춘다.
+const earliestStartAtMs = computed(
+  () =>
+    Math.ceil((now.value + MIN_START_LEAD_MINUTES * MS_PER_MINUTE) / MS_PER_MINUTE) * MS_PER_MINUTE,
+)
+const startAtTooSoonIssue = computed(() => {
+  if (!form.startAt || parseServerDateTime(form.startAt).valueOf() >= earliestStartAtMs.value)
+    return null
+  return {
+    field: 'startAt',
+    kind: 'too-soon',
+    message: `판매 시작은 지금부터 ${MIN_START_LEAD_MINUTES}분 이후로 정해 주세요.`,
+  }
 })
-const scheduleIssue = computed(() => startAtPastIssue.value ?? validateEventSchedule(form))
+const scheduleIssue = computed(() => startAtTooSoonIssue.value ?? validateEventSchedule(form))
 
-// 지난 시작 시각과 순서 오류는 입력하는 즉시 알려주고, 빈 칸은 제출을 시도한 뒤에 알려준다.
+// 이른 시작 시각과 순서 오류는 입력하는 즉시 알려주고, 빈 칸은 제출을 시도한 뒤에 알려준다.
 const visibleScheduleIssue = computed(() => {
   const issue = scheduleIssue.value
   if (!issue) return null
   return issue.kind !== 'missing' || hasTriedSubmit.value ? issue : null
 })
-// 달력에서 지난 시각을 고르지 않도록 서버 시간대의 현재 시각을 최솟값으로 준다.
-const minStartAt = computed(() => dayjs(now.value).tz(serverZone.value).format('YYYY-MM-DDTHH:mm'))
+// 달력에서 너무 이른 시각을 고르지 않도록 서버 시간대 기준 최솟값을 준다.
+const minStartAt = computed(() =>
+  dayjs(earliestStartAtMs.value).tz(serverZone.value).format('YYYY-MM-DDTHH:mm'),
+)
 const scheduleMessage = computed(
   () => scheduleServerError.value || visibleScheduleIssue.value?.message || '',
 )
@@ -100,7 +115,7 @@ const timeline = computed(() => {
 })
 
 const scheduleStatus = computed(() => {
-  if (visibleScheduleIssue.value?.kind === 'past')
+  if (visibleScheduleIssue.value?.kind === 'too-soon')
     return { ok: false, label: '시작 시각을 확인해 주세요' }
   if (scheduleServerError.value || visibleScheduleIssue.value?.kind === 'order')
     return { ok: false, label: '순서를 확인해 주세요' }
