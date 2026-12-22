@@ -43,6 +43,17 @@ function handleCancel(event) {
   requestClose()
 }
 
+// Chrome은 사용자 조작 없이 Esc가 반복되면 cancel을 막을 수 없게 해 브라우저가 dialog를 직접 닫는다.
+// 그때 부모의 open과 어긋나지 않도록, 닫아도 되면 부모에 알리고 닫으면 안 되면(요청 중) 다시 연다.
+function handleNativeClose() {
+  if (!props.open) return
+  if (props.closable) {
+    emit('close')
+  } else {
+    dialogRef.value?.showModal()
+  }
+}
+
 // dialog 자체(바깥 배경 영역)를 눌렀을 때만 닫는다. 안쪽 패널 클릭은 무시한다.
 function handleClick(event) {
   if (event.target === dialogRef.value) requestClose()
@@ -56,6 +67,7 @@ function handleClick(event) {
       class="base-modal"
       :aria-labelledby="titleId"
       @cancel="handleCancel"
+      @close="handleNativeClose"
       @click="handleClick"
     >
       <div class="panel">
