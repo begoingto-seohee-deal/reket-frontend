@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { onMounted, ref, useId, watch } from 'vue'
 
 const props = defineProps({
   open: {
@@ -21,49 +21,45 @@ const emit = defineEmits(['close'])
 
 const titleId = useId()
 const dialogRef = ref(null)
-let previouslyFocused = null
+
+// 네이티브 dialog의 모달 모드를 써서 포커스 가두기, 배경 비활성화, 닫은 뒤 포커스 복귀를 브라우저에 맡긴다.
+function syncDialog(isOpen) {
+  const dialog = dialogRef.value
+  if (!dialog) return
+  if (isOpen && !dialog.open) dialog.showModal()
+  if (!isOpen && dialog.open) dialog.close()
+}
+
+watch(() => props.open, syncDialog)
+onMounted(() => syncDialog(props.open))
 
 function requestClose() {
   if (props.closable) emit('close')
 }
 
-function handleKeydown(event) {
-  if (event.key === 'Escape') requestClose()
+// Esc는 브라우저가 바로 닫지 않게 막고, 닫을지는 부모(open)가 정한다.
+function handleCancel(event) {
+  event.preventDefault()
+  requestClose()
 }
 
-// 열릴 때 모달로 포커스를 옮기고, 닫히면 원래 위치로 돌려준다.
-watch(
-  () => props.open,
-  async (isOpen) => {
-    if (isOpen) {
-      previouslyFocused = document.activeElement
-      document.addEventListener('keydown', handleKeydown)
-      await nextTick()
-      dialogRef.value?.focus()
-    } else {
-      document.removeEventListener('keydown', handleKeydown)
-      previouslyFocused?.focus?.()
-    }
-  },
-)
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', handleKeydown)
-})
+// dialog 자체(바깥 배경 영역)를 눌렀을 때만 닫는다. 안쪽 패널 클릭은 무시한다.
+function handleClick(event) {
+  if (event.target === dialogRef.value) requestClose()
+}
 </script>
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="backdrop" @click.self="requestClose">
-      <div
-        ref="dialogRef"
-        class="dialog"
-        role="dialog"
-        aria-modal="true"
-        :aria-labelledby="titleId"
-        tabindex="-1"
-      >
-        <h2 :id="titleId" class="title">{{ title }}</h2>
+    <dialog
+      ref="dialogRef"
+      class="base-modal"
+      :aria-labelledby="titleId"
+      @cancel="handleCancel"
+      @click="handleClick"
+    >
+      <div class="panel">
+        <h2 :id="titleId" class="section-title title">{{ title }}</h2>
         <div class="body">
           <slot />
         </div>
@@ -71,48 +67,33 @@ onBeforeUnmount(() => {
           <slot name="actions" />
         </div>
       </div>
-    </div>
+    </dialog>
   </Teleport>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 20px;
+.base-modal {
+  width: min(440px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-chunky);
+  background: var(--color-white);
+  color: var(--color-navy);
+}
+
+.base-modal::backdrop {
   background: rgba(12, 26, 77, 0.38);
 }
 
-.dialog {
-  width: min(440px, 100%);
+.panel {
   padding: 28px;
-  border-radius: var(--radius-chunky);
-  background: var(--color-white);
-  outline: none;
-}
-
-.title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 20px;
-  font-weight: 900;
-}
-
-.title::after {
-  content: '✦';
-  font-size: 14px;
-  color: var(--color-red);
 }
 
 .body {
   margin-top: 14px;
+  font: var(--font-description);
   color: var(--color-navy-soft);
-  font-weight: 600;
-  line-height: 1.5;
 }
 
 .actions {

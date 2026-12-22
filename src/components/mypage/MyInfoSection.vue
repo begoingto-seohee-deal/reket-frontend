@@ -89,7 +89,7 @@ fetchMyInfo()
 <template>
   <section class="panel" aria-labelledby="my-info-title">
     <div class="panel-head">
-      <h2 id="my-info-title">내 정보</h2>
+      <h2 id="my-info-title" class="section-title">내 정보</h2>
       <BaseButton
         v-if="myInfo && !isEditing"
         variant="secondary"
@@ -179,24 +179,10 @@ fetchMyInfo()
   margin-bottom: 20px;
 }
 
-h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 22px;
-  font-weight: 900;
-}
-
-h2::after {
-  content: '✦';
-  font-size: 15px;
-  color: var(--color-red);
-}
-
 .edit-button {
   height: 44px;
   padding: 0 18px;
-  font-size: 15px;
+  font: var(--font-action-small);
 }
 
 .info-list {
@@ -215,13 +201,12 @@ h2::after {
 dt {
   width: 88px;
   flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font: var(--font-label);
   color: var(--color-navy-soft);
 }
 
 dd {
-  font-weight: 800;
+  font: var(--font-value);
   overflow-wrap: anywhere;
 }
 

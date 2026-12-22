@@ -159,16 +159,15 @@ async function submitAction() {
 <template>
   <section class="panel" aria-labelledby="my-waitlist-title">
     <div class="panel-head">
-      <h2 id="my-waitlist-title">내 대기 신청</h2>
-      <div class="tabs" role="tablist" aria-label="대기 상태">
+      <h2 id="my-waitlist-title" class="section-title">내 대기 신청</h2>
+      <div class="tabs" role="group" aria-label="대기 상태">
         <button
           v-for="tabStatus in WAITLIST_STATUS_TABS"
           :key="tabStatus"
           type="button"
-          role="tab"
           class="tab"
           :class="{ active: status === tabStatus }"
-          :aria-selected="status === tabStatus"
+          :aria-pressed="status === tabStatus"
           @click="changeStatus(tabStatus)"
         >
           {{ WAITLIST_STATUS_LABEL[tabStatus] }}
@@ -194,7 +193,7 @@ async function submitAction() {
 
     <div v-else-if="!waitlists.length" class="state empty">
       <img :src="chachaGreen" alt="" />
-      <p>{{ WAITLIST_STATUS_LABEL[status] }} 상태의 대기 신청이 없어요.</p>
+      <p class="text-description">{{ WAITLIST_STATUS_LABEL[status] }} 상태의 대기 신청이 없어요.</p>
       <RouterLink v-if="status === WAITLIST_STATUS.ACTIVE" to="/" class="home-link">
         이벤트 둘러보기
       </RouterLink>
@@ -210,7 +209,7 @@ async function submitAction() {
             :dimmed="waitlist.status !== WAITLIST_STATUS.ACTIVE"
           />
           <div class="item-body">
-            <p class="item-title">
+            <p class="card-title item-title">
               <RouterLink
                 v-if="products[waitlist.productId]"
                 :to="`/events/${products[waitlist.productId].eventId}`"
@@ -351,20 +350,6 @@ async function submitAction() {
   margin-bottom: 20px;
 }
 
-h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 22px;
-  font-weight: 900;
-}
-
-h2::after {
-  content: '✦';
-  font-size: 15px;
-  color: var(--color-red);
-}
-
 .tabs {
   display: flex;
   gap: 6px;
@@ -377,8 +362,7 @@ h2::after {
   height: 40px;
   padding: 0 18px;
   border-radius: 999px;
-  font-size: 14px;
-  font-weight: 800;
+  font: var(--font-label);
   color: var(--color-navy-soft);
 }
 
@@ -434,12 +418,6 @@ h2::after {
   gap: 8px;
 }
 
-.item-title {
-  font-size: 17px;
-  font-weight: 900;
-  overflow-wrap: anywhere;
-}
-
 .item-title a {
   text-decoration: none;
 }
@@ -449,7 +427,7 @@ h2::after {
 }
 
 .muted {
-  font-weight: 600;
+  font: var(--font-meta);
   color: var(--color-navy-faint);
 }
 
@@ -463,8 +441,7 @@ h2::after {
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--color-white);
-  font-size: 13px;
-  font-weight: 800;
+  font: var(--font-meta);
 }
 
 .badge.status.ACTIVE {
@@ -481,8 +458,7 @@ h2::after {
 }
 
 .meta {
-  font-size: 13px;
-  font-weight: 600;
+  font: var(--font-meta);
   color: var(--color-navy-soft);
 }
 
@@ -496,7 +472,7 @@ h2::after {
 .small {
   height: 40px;
   padding: 0 16px;
-  font-size: 14px;
+  font: var(--font-action-small);
   background: var(--color-white);
 }
 
@@ -517,11 +493,6 @@ h2::after {
   width: 110px;
 }
 
-.empty p {
-  font-weight: 700;
-  color: var(--color-navy-soft);
-}
-
 .home-link {
   display: inline-flex;
   align-items: center;
@@ -529,7 +500,7 @@ h2::after {
   padding: 0 24px;
   border-radius: 999px;
   background: var(--color-red);
-  font-weight: 900;
+  font: var(--font-action);
   text-decoration: none;
 }
 
@@ -566,14 +537,16 @@ h2::after {
 .stepper output {
   min-width: 72px;
   text-align: center;
-  font-size: 26px;
+  /* 공통 글자 크기에 큰 숫자용 값이 없어 수량 표시만 키운다. (공통 값 추가는 #18 머지 후 협의) */
+  font-size: 1.625rem;
   font-weight: 900;
+  line-height: var(--leading-number);
   color: var(--color-navy);
 }
 
 .hint {
   text-align: center;
-  font-size: 13px;
+  font: var(--font-meta);
   margin-bottom: 12px;
 }
 
