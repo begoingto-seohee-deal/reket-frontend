@@ -19,6 +19,7 @@ export function createStore(payload) {
 }
 
 // 전체 값을 보내며, 선택 항목(description, imageUrl, email)을 비우면 null로 저장된다.
+// 응답 data: 수정된 상점 전체 (getStore 응답과 같은 형식). 화면은 이 값으로 상점 정보를 바로 갱신한다.
 // 에러: 400 INVALID_INPUT, 403 STORE_ACCESS_DENIED, 404 STORE_NOT_FOUND·CATEGORY_NOT_FOUND
 export function updateStore(storeId, payload) {
   return client.patch(`/api/v1/stores/${storeId}`, payload).then((response) => response.data.data)
