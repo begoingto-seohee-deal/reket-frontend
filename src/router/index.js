@@ -31,6 +31,12 @@ const router = createRouter({
       name: 'store-detail',
       component: () => import('@/views/store/StoreDetailView.vue'),
     },
+    {
+      path: '/mypage',
+      name: 'mypage',
+      component: () => import('@/views/mypage/MyPageView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 })
 
