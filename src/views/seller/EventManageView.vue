@@ -118,6 +118,11 @@ async function loadEvents() {
       size: PAGE_SIZE,
     })
     if (requestId !== latestEventsRequestId) return
+    // 북마크한 페이지가 이벤트가 줄어 사라졌으면 마지막 페이지로 옮긴다. (쿼리가 바뀌면 watch가 다시 조회)
+    if (!result.content.length && result.totalPages > 0 && currentPage.value > result.totalPages) {
+      changePage(result.totalPages)
+      return
+    }
     eventPage.value = result
   } catch (error) {
     if (requestId !== latestEventsRequestId) return
