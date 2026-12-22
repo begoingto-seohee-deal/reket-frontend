@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import dayjs from 'dayjs'
 import { useRoute, useRouter } from 'vue-router'
 import { Check, Link, Pencil, Sparkles, Store } from 'lucide-vue-next'
 import SellerLayout from '@/layouts/SellerLayout.vue'
@@ -10,6 +11,7 @@ import SellerBreadcrumb from '@/components/seller/SellerBreadcrumb.vue'
 import SellerImage from '@/components/seller/SellerImage.vue'
 import { createEvent } from '@/api/event'
 import { getMyStores } from '@/api/store'
+import { parseServerDateTime, useServerClock } from '@/composables/useServerClock'
 import { getApiErrorCode, getApiErrorMessage } from '@/utils/apiError'
 import {
   EVENT_SCHEDULE_FIELDS,
@@ -26,6 +28,7 @@ const MIN_PHASE_RATIO = 0.18
 
 const route = useRoute()
 const router = useRouter()
+const { now, serverZone } = useServerClock()
 
 const stores = ref([])
 const isLoadingStores = ref(true)
@@ -56,14 +59,23 @@ const titleError = computed(() => {
   return ''
 })
 const imageUrlError = computed(() => validateImageUrl(form.imageUrl))
-const scheduleIssue = computed(() => validateEventSchedule(form))
 
-// 순서 오류는 입력하는 즉시 알려주고, 빈 칸은 제출을 시도한 뒤에 알려준다.
+// 판매 시작이 이미 지난 이벤트는 상품을 등록할 수 없어(PRODUCT_REGISTRATION_CLOSED) 백엔드도 등록을 막는다.
+// 서버가 입력 시각을 서버 시간대로 해석하므로, 같은 기준과 서버 보정 시각으로 미리 안내한다.
+const startAtPastIssue = computed(() => {
+  if (!form.startAt || parseServerDateTime(form.startAt).valueOf() > now.value) return null
+  return { field: 'startAt', kind: 'past', message: '판매 시작은 지금 이후로 정해 주세요.' }
+})
+const scheduleIssue = computed(() => startAtPastIssue.value ?? validateEventSchedule(form))
+
+// 지난 시작 시각과 순서 오류는 입력하는 즉시 알려주고, 빈 칸은 제출을 시도한 뒤에 알려준다.
 const visibleScheduleIssue = computed(() => {
   const issue = scheduleIssue.value
   if (!issue) return null
-  return issue.kind === 'order' || hasTriedSubmit.value ? issue : null
+  return issue.kind !== 'missing' || hasTriedSubmit.value ? issue : null
 })
+// 달력에서 지난 시각을 고르지 않도록 서버 시간대의 현재 시각을 최솟값으로 준다.
+const minStartAt = computed(() => dayjs(now.value).tz(serverZone.value).format('YYYY-MM-DDTHH:mm'))
 const scheduleMessage = computed(
   () => scheduleServerError.value || visibleScheduleIssue.value?.message || '',
 )
@@ -88,6 +100,8 @@ const timeline = computed(() => {
 })
 
 const scheduleStatus = computed(() => {
+  if (visibleScheduleIssue.value?.kind === 'past')
+    return { ok: false, label: '시작 시각을 확인해 주세요' }
   if (scheduleServerError.value || visibleScheduleIssue.value?.kind === 'order')
     return { ok: false, label: '순서를 확인해 주세요' }
   if (phases.value) return { ok: true, label: '순서가 맞아요' }
@@ -293,6 +307,7 @@ onMounted(loadStores)
                 v-model="form[field.key]"
                 class="datetime"
                 type="datetime-local"
+                :min="field.key === 'startAt' ? minStartAt : undefined"
                 :aria-invalid="isScheduleFieldInvalid(field.key)"
                 :aria-describedby="`event-${field.key}-tip`"
                 @input="clearScheduleServerError"
