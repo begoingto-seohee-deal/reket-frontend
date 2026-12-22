@@ -542,10 +542,7 @@ async function submitAction() {
 .stepper output {
   min-width: 72px;
   text-align: center;
-  /* 공통 글자 크기에 큰 숫자용 값이 없어 수량 표시만 키운다. (공통 값 추가는 #18 머지 후 협의) */
-  font-size: 1.625rem;
-  font-weight: 900;
-  line-height: var(--leading-number);
+  font: var(--font-number-large);
   color: var(--color-navy);
 }
 
