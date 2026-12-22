@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-else-if="!events.length" class="state-box">
-      <p class="empty-text">아직 등록된 판매 이벤트가 없어요.</p>
+      <p class="text-description">아직 등록된 판매 이벤트가 없어요.</p>
     </div>
 
     <template v-else>
@@ -130,23 +130,8 @@ onBeforeUnmount(() => {
   margin-bottom: 20px;
 }
 
-h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 22px;
-  font-weight: 900;
-}
-
-h2::after {
-  content: '✦';
-  font-size: 15px;
-  color: var(--color-red);
-}
-
 .summary {
-  font-size: 15px;
-  font-weight: 600;
+  font: var(--font-meta);
   color: var(--color-navy-soft);
 }
 
@@ -176,11 +161,6 @@ h2::after {
   text-align: center;
 }
 
-.empty-text {
-  font-weight: 700;
-  color: var(--color-navy-soft);
-}
-
 .skeleton-card {
   height: 360px;
   border-radius: var(--radius-card);
@@ -197,6 +177,13 @@ h2::after {
 @media (max-width: 1100px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 메인 목록(EventListView)과 같은 기준으로 휴대폰에서는 한 줄에 하나씩 보여준다. */
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -230,7 +230,6 @@ watch(storeId, fetchStore, { immediate: true })
 
 h2 {
   margin-bottom: 20px;
-  font-size: 1.375rem;
 }
 
 .info-grid {
