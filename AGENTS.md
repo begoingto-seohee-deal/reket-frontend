@@ -179,6 +179,25 @@
 - 초기 시안의 분홍 `#ff94db`는 사용하지 않는다. 붉은색 계열은 `--color-red`만 쓴다.
 - 무채색(흰색, 크림 `--color-cream`, 진한 남색 `--color-navy`)은 글자·배경에 자유롭게 사용한다.
 - 유채색은 버튼·배지·강조·배경 면에 쓰고, 그 위의 글자는 대비를 위해 남색을 쓴다. (흰 글자 사용 금지)
+
+### 글자·간격 (공통 스타일 시스템)
+
+- 글자 크기·굵기·행간은 컴포넌트에서 숫자로 직접 정하지 않고 `src/assets/main.css`의 공통 클래스와 변수를 쓴다.
+
+| 용도                     | 사용                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| 페이지 제목              | `.page-title` (메인 히어로는 `.hero-title`)                                                            |
+| 섹션 제목                | `.section-title` (✦ 장식 포함. 따로 `::after`를 만들지 않는다)                                         |
+| 카드·목록 항목 제목      | `.card-title`                                                                                          |
+| 설명 문장                | `.text-description`                                                                                    |
+| 본문 링크                | `.text-link`                                                                                           |
+| 라벨·메타·값·버튼·메뉴   | `font: var(--font-label)`, `--font-meta`, `--font-value`, `--font-action(-small)`, `--font-navigation` |
+| 큰 숫자 (수량 스테퍼 등) | `font: var(--font-number-large)`                                                                       |
+
+- 간격은 `--space-1`(4px)~`--space-7`(28px)을 쓴다. 날짜 입력 줄처럼 여백이 많이 필요 없는 곳은 작은 간격과 `--control-height-compact`(40px)를 쓴다.
+- 입력칸 높이는 `--control-height`(52px), 둥글기는 `--radius-chunky`·`--radius-card`·`--radius-input`을 쓴다.
+- 공통 클래스에 있는 스타일을 scoped CSS로 다시 정의하지 않는다. 화면에 맞지 않으면 개별로 덮어쓰기 전에 공통 값을 바꿀지 먼저 협의한다.
+- 새 공통 값이 필요하면 `main.css`에 추가하고 이 표를 갱신한다.
 - 캐릭터 이미지(`src/assets/images/chacha-*.png`)는 원본 색을 유지한다.
 
 ## 10. Git 및 협업 규칙

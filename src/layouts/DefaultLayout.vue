@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LogIn, LogOut, Search, UserRound } from 'lucide-vue-next'
+import { LogIn, LogOut, Search, Store, UserRound } from 'lucide-vue-next'
 import chachaPink from '@/assets/images/chacha-pink.png'
 import { useAuthStore } from '@/stores/useAuthStore'
 
@@ -64,20 +64,20 @@ async function handleLogout() {
         </form>
 
         <nav class="nav" aria-label="사용자 메뉴">
-          <RouterLink v-if="authStore.isLoggedIn" to="/mypage" class="nav-button">
-            <UserRound :size="18" aria-hidden="true" />
-            마이페이지
-          </RouterLink>
-          <button
-            v-if="authStore.isLoggedIn"
-            type="button"
-            class="nav-button"
-            :disabled="isLoggingOut"
-            @click="handleLogout"
-          >
-            <LogOut :size="18" aria-hidden="true" />
-            로그아웃
-          </button>
+          <template v-if="authStore.isLoggedIn">
+            <RouterLink :to="{ name: 'mypage' }" class="nav-button">
+              <UserRound :size="18" aria-hidden="true" />
+              마이페이지
+            </RouterLink>
+            <RouterLink :to="{ name: 'seller-stores' }" class="nav-button">
+              <Store :size="18" aria-hidden="true" />
+              판매자 센터
+            </RouterLink>
+            <button type="button" class="nav-button" :disabled="isLoggingOut" @click="handleLogout">
+              <LogOut :size="18" aria-hidden="true" />
+              로그아웃
+            </button>
+          </template>
           <template v-else>
             <RouterLink
               :to="{ name: 'login', query: { redirect: route.fullPath } }"

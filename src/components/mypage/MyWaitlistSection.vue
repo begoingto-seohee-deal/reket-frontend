@@ -340,7 +340,7 @@ async function submitAction() {
 
 <style scoped>
 .panel {
-  margin-top: 28px;
+  margin-top: var(--space-7);
   padding: 32px 36px;
   border-radius: var(--radius-chunky);
   background: var(--color-white);
@@ -352,7 +352,7 @@ async function submitAction() {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 
 .tabs {
@@ -377,12 +377,12 @@ async function submitAction() {
 }
 
 .notice {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
 }
 
 .list {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   list-style: none;
   transition: opacity 0.15s;
 }
@@ -420,7 +420,7 @@ async function submitAction() {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .item-title a {
@@ -443,7 +443,7 @@ async function submitAction() {
 }
 
 .badge {
-  padding: 4px 10px;
+  padding: var(--space-1) 10px;
   border-radius: 999px;
   background: var(--color-white);
   font: var(--font-meta);
@@ -470,19 +470,19 @@ async function submitAction() {
 .item-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   flex-shrink: 0;
 }
 
 .small {
   height: 40px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   font: var(--font-action-small);
   background: var(--color-white);
 }
 
 .pagination {
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 .state {
@@ -490,7 +490,7 @@ async function submitAction() {
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  padding: 24px;
+  padding: var(--space-6);
   text-align: center;
 }
 
@@ -502,7 +502,7 @@ async function submitAction() {
   display: inline-flex;
   align-items: center;
   height: 48px;
-  padding: 0 24px;
+  padding: 0 var(--space-6);
   border-radius: 999px;
   background: var(--color-red);
   font: var(--font-action);
@@ -521,7 +521,7 @@ async function submitAction() {
   align-items: center;
   justify-content: center;
   gap: 18px;
-  margin: 18px 0 8px;
+  margin: 18px 0 var(--space-2);
 }
 
 .stepper button {
@@ -542,17 +542,14 @@ async function submitAction() {
 .stepper output {
   min-width: 72px;
   text-align: center;
-  /* 공통 글자 크기에 큰 숫자용 값이 없어 수량 표시만 키운다. (공통 값 추가는 #18 머지 후 협의) */
-  font-size: 1.625rem;
-  font-weight: 900;
-  line-height: var(--leading-number);
+  font: var(--font-number-large);
   color: var(--color-navy);
 }
 
 .hint {
   text-align: center;
   font: var(--font-meta);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 @keyframes pulse {

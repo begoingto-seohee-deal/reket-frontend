@@ -31,6 +31,38 @@ const router = createRouter({
       name: 'store-detail',
       component: () => import('@/views/store/StoreDetailView.vue'),
     },
+    // 판매자 센터: 별도 판매자 권한 없이 로그인 사용자 모두 접근하고, 상점 소유권은 백엔드가 검증한다.
+    {
+      path: '/seller',
+      name: 'seller-stores',
+      component: () => import('@/views/seller/SellerStoreListView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/seller/stores/new',
+      name: 'seller-store-new',
+      component: () => import('@/views/seller/StoreCreateView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/seller/stores/:storeId',
+      name: 'seller-store-manage',
+      component: () => import('@/views/seller/StoreManageView.vue'),
+      meta: { requiresAuth: true },
+    },
+    // 이벤트는 상점을 고른 뒤 등록한다. 고른 상점은 storeId 쿼리로 넘긴다.
+    {
+      path: '/seller/events',
+      name: 'seller-events',
+      component: () => import('@/views/seller/EventManageView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/seller/events/new',
+      name: 'seller-event-new',
+      component: () => import('@/views/seller/EventCreateView.vue'),
+      meta: { requiresAuth: true },
+    },
     {
       path: '/mypage',
       name: 'mypage',

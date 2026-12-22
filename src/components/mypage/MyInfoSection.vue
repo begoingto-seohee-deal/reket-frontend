@@ -175,8 +175,8 @@ fetchMyInfo()
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
 }
 
 .edit-button {
@@ -187,13 +187,13 @@ fetchMyInfo()
 
 .info-list {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .info-list > div {
   display: flex;
-  gap: 16px;
-  padding: 16px 20px;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
   border-radius: 18px;
   background: var(--color-cream);
 }
@@ -211,7 +211,7 @@ dd {
 }
 
 .info-list + * {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 :deep(.base-alert) {
@@ -221,7 +221,7 @@ dd {
 .edit-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .form-actions {

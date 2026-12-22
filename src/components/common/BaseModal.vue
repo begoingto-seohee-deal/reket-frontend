@@ -99,7 +99,7 @@ function handleClick(event) {
 }
 
 .panel {
-  padding: 28px;
+  padding: var(--space-7);
 }
 
 .body {
@@ -112,6 +112,6 @@ function handleClick(event) {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 </style>

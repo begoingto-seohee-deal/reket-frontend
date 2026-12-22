@@ -18,3 +18,10 @@ export function getEvents({ keyword, categoryId, storeId, status, sort, page, si
     })
     .then((response) => response.data.data)
 }
+
+// 요청: { storeId, title, description, imageUrl, startAt, endAt, cancelDeadlineAt, allocationEndAt }
+// 응답 data: 생성된 이벤트 ID
+// 에러: 400 INVALID_INPUT·INVALID_EVENT_PERIOD, 403 STORE_ACCESS_DENIED, 404 STORE_NOT_FOUND
+export function createEvent(payload) {
+  return client.post('/api/v1/events', payload).then((response) => response.data.data)
+}

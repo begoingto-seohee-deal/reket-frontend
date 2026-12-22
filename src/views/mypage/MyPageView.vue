@@ -32,15 +32,15 @@ const authStore = useAuthStore()
 
 <style scoped>
 .title {
-  margin: 12px 0 24px;
+  margin: var(--space-3) 0 var(--space-6);
 }
 
 .login-required {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 56px 24px;
+  gap: var(--space-4);
+  padding: 56px var(--space-6);
   border-radius: var(--radius-chunky);
   background: var(--color-white);
   text-align: center;
