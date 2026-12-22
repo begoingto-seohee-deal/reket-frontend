@@ -40,6 +40,11 @@ async function fetchWaitlists() {
       size: WAITLIST_PAGE_SIZE,
     })
     if (requestId !== latestRequestId) return
+    // 마지막 페이지의 마지막 항목을 취소하면 그 페이지가 비므로 마지막 페이지로 옮긴다. (watch가 다시 조회)
+    if (!result.content.length && result.totalPages > 0 && page.value > result.totalPages) {
+      page.value = result.totalPages
+      return
+    }
     waitlistPage.value = result
     loadProducts(result.content)
   } catch (error) {
