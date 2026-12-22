@@ -245,6 +245,7 @@ function closeCancelDialog() {
           주문 취소
         </BaseButton>
       </div>
+      <RouterLink to="/mypage" class="orders-link text-link">내 주문 목록 보기 →</RouterLink>
     </template>
 
     <BaseModal
@@ -405,6 +406,12 @@ h2.section-title {
 dd {
   font: var(--font-value);
   font-variant-numeric: tabular-nums;
+}
+
+.orders-link {
+  display: inline-block;
+  margin-top: var(--space-6);
+  font: var(--font-navigation);
 }
 
 .actions {
