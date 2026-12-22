@@ -35,8 +35,8 @@ defineProps({
       </RouterLink>
 
       <header class="auth-header">
-        <h1>{{ title }}</h1>
-        <p v-if="description">{{ description }}</p>
+        <h1 class="page-title">{{ title }}</h1>
+        <p v-if="description" class="text-description">{{ description }}</p>
       </header>
 
       <div class="auth-body">
@@ -86,7 +86,7 @@ defineProps({
   position: relative;
   font-size: 32px;
   font-weight: 900;
-  line-height: 1.35;
+  line-height: var(--leading-compact);
   letter-spacing: -1px;
   text-align: center;
 }
@@ -157,15 +157,11 @@ defineProps({
 }
 
 .auth-header h1 {
-  font-size: 30px;
-  font-weight: 900;
-  letter-spacing: -1px;
+  font-size: 1.875rem;
 }
 
 .auth-header p {
   margin-top: 8px;
-  color: var(--color-navy-soft);
-  font-weight: 600;
 }
 
 .auth-body :slotted(form) {
@@ -197,11 +193,21 @@ defineProps({
 
 @media (max-width: 900px) {
   .auth-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .auth-visual {
     display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-layout {
+    padding: 12px;
+  }
+
+  .auth-panel {
+    padding: 32px 20px;
   }
 }
 </style>

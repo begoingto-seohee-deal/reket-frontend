@@ -47,17 +47,18 @@ const messageId = `${inputId}-message`
 }
 
 label {
-  font-size: 14px;
-  font-weight: 800;
+  font: var(--font-label);
 }
 
 input {
+  min-width: 0;
+  width: 100%;
   height: 56px;
   padding: 0 20px;
   border-radius: var(--radius-input);
   border: 3px solid transparent;
   background: var(--color-cream);
-  font-size: 16px;
+  font: var(--font-body);
   outline: none;
   transition: border-color 0.12s;
 }

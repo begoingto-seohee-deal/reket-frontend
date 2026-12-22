@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
     <section class="event-section" aria-labelledby="event-section-title">
       <div class="section-head">
         <div>
-          <h2 id="event-section-title">판매 이벤트</h2>
+          <h2 class="section-title" id="event-section-title">판매 이벤트</h2>
           <p class="summary" aria-live="polite">{{ summaryText }}</p>
         </div>
         <div class="tabs" role="tablist" aria-label="판매 상태">
@@ -281,21 +281,6 @@ onBeforeUnmount(() => {
   margin-bottom: 20px;
 }
 
-h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 28px;
-  font-weight: 900;
-  letter-spacing: -0.8px;
-}
-
-h2::after {
-  content: '✦';
-  font-size: 18px;
-  color: var(--color-red);
-}
-
 .summary {
   margin-top: 4px;
   font-size: 15px;
@@ -341,8 +326,7 @@ h2::after {
   padding: 0 20px;
   border-radius: 999px;
   background: var(--color-white);
-  font-size: 15px;
-  font-weight: 700;
+  font: var(--font-navigation);
   color: var(--color-navy-soft);
 }
 
@@ -439,6 +423,19 @@ h2::after {
   .section-head {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tabs {
+    width: 100%;
+  }
+  .tab {
+    flex: 1;
+    padding-inline: 4px;
   }
 }
 </style>

@@ -66,7 +66,7 @@ watch(isFinished, (finished, wasFinished) => {
         <span aria-hidden="true">·</span>
         <span>{{ event.storeName }}</span>
       </p>
-      <h3>{{ event.title }}</h3>
+      <h3 class="card-title">{{ event.title }}</h3>
       <p class="period">
         {{ formatEventDateTime(event.startAt) }} ~ {{ formatEventDateTime(event.endAt) }}
       </p>
@@ -148,18 +148,12 @@ watch(isFinished, (finished, wasFinished) => {
 .meta {
   display: flex;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
+  font: var(--font-meta);
   color: var(--color-navy-soft);
 }
 
 h3 {
-  min-height: 46px;
-  font-size: 17px;
-  font-weight: 900;
-  line-height: 1.35;
-  letter-spacing: -0.4px;
-  word-break: keep-all;
+  min-height: 2lh;
 }
 
 .period {
@@ -174,8 +168,7 @@ h3 {
   border-radius: 16px;
   display: grid;
   place-items: center;
-  font-size: 15px;
-  font-weight: 900;
+  font: var(--font-action-small);
   background: var(--color-sky);
 }
 

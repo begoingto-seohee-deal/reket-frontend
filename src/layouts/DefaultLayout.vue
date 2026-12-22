@@ -154,6 +154,7 @@ async function handleLogout() {
 }
 
 .search {
+  min-width: 0;
   flex: 1;
   max-width: 520px;
   height: 52px;
@@ -176,6 +177,7 @@ async function handleLogout() {
 }
 
 .search input {
+  min-width: 0;
   flex: 1;
   border: none;
   outline: none;
@@ -202,8 +204,7 @@ async function handleLogout() {
   align-items: center;
   gap: 8px;
   background: var(--color-white);
-  font-size: 15px;
-  font-weight: 700;
+  font: var(--font-navigation);
   text-decoration: none;
 }
 
@@ -231,5 +232,40 @@ async function handleLogout() {
 
 .footer b {
   color: var(--color-green);
+}
+
+@media (max-width: 820px) {
+  .header-inner {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-block: 12px;
+  }
+  .search {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .nav-button {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .container {
+    padding-inline: 14px;
+  }
+  .logo {
+    font-size: 1.25rem;
+    gap: 4px;
+  }
+  .logo img {
+    height: 28px;
+  }
+  .nav-button {
+    font: var(--font-label);
+    padding: 0 8px;
+    gap: 4px;
+  }
 }
 </style>
