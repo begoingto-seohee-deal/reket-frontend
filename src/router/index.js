@@ -64,6 +64,19 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/seller/events/:eventId',
+      name: 'seller-event-detail',
+      component: () => import('@/views/seller/SellerEventDetailView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      // 등록 화면을 수정 모드로 재사용한다.
+      path: '/seller/events/:eventId/edit',
+      name: 'seller-event-edit',
+      component: () => import('@/views/seller/EventCreateView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/mypage',
       name: 'mypage',
       component: () => import('@/views/mypage/MyPageView.vue'),
