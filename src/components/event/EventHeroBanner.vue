@@ -44,8 +44,11 @@ watch(isFinished, (finished, wasFinished) => {
       <span class="chip"><span class="dot" />곧 오픈 · {{ event.categoryName }}</span>
       <h1>{{ event.title }}</h1>
       <p class="description">
-        {{ event.storeName }} · {{ formatEventDateTime(event.startAt) }} 오픈 · 품절돼도 대기
-        신청으로 취소 재고를 먼저 받아요
+        <RouterLink :to="`/stores/${event.storeId}`" class="store-link">{{
+          event.storeName
+        }}</RouterLink>
+        · {{ formatEventDateTime(event.startAt) }} 오픈 · 품절돼도 대기 신청으로 취소 재고를 먼저
+        받아요
       </p>
       <div class="countdown" role="timer" aria-label="오픈까지 남은 시간">
         <span class="countdown-label">오픈까지</span>
@@ -181,6 +184,13 @@ h1 mark {
   font-weight: 600;
   color: var(--color-navy-soft);
   word-break: keep-all;
+}
+
+.store-link {
+  color: var(--color-navy);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .countdown {

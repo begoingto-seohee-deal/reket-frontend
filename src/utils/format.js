@@ -9,6 +9,12 @@ export function formatEventDateTime(value) {
   return `${date.format('MM.DD')} (${WEEKDAYS[date.day()]}) ${date.format('HH:mm')}`
 }
 
+// 서버 LocalDateTime을 "2026.12.17" 형식으로 보여준다.
+export function formatDate(value) {
+  const date = dayjs(value)
+  return date.isValid() ? date.format('YYYY.MM.DD') : ''
+}
+
 const pad = (value) => String(value).padStart(2, '0')
 
 // 남은 시간을 "1일 05:59:59" 또는 "05:59:59" 형식으로 보여준다.
