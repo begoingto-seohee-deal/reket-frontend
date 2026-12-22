@@ -55,7 +55,8 @@ async function loadDetail() {
   }
 }
 
-// 상세 응답에 판매 상태가 없어 서버 기준 시각으로 판매 기간인지 안내한다.
+// 서버의 판매 상태 규칙이 시각만 본다(시작 ≤ 현재 < 종료). 상세 응답에는 상태 값이 없고, 있더라도 조회 시점 값이라
+// 시작·종료 순간에 바뀌지 않으므로 서버 기준 시각으로 같은 규칙을 계산한다. (AGENTS.md 8장)
 // 주문 가능 여부의 최종 판단은 서버(EVENT_NOT_ON_SALE)가 한다.
 const isOnSale = computed(() => {
   if (!event.value) return false
