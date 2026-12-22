@@ -94,7 +94,7 @@ watch(storeId, fetchStore, { immediate: true })
 
     <section v-else-if="isNotFound" class="state-box">
       <img :src="chachaGreen" alt="" />
-      <h1>상점을 찾을 수 없어요</h1>
+      <h1 class="page-title">상점을 찾을 수 없어요</h1>
       <p>없거나 문을 닫은 상점이에요. 다른 이벤트를 둘러볼까요?</p>
       <RouterLink to="/" class="home-link">메인으로 가기</RouterLink>
     </section>
@@ -117,14 +117,16 @@ watch(storeId, fetchStore, { immediate: true })
         </div>
         <div class="store-text">
           <span v-if="categoryName" class="category">{{ categoryName }}</span>
-          <h1 id="store-name">{{ store.name }}</h1>
-          <p v-if="store.description" class="description">{{ store.description }}</p>
-          <p v-else class="description muted">아직 상점 소개가 없어요.</p>
+          <h1 class="page-title" id="store-name">{{ store.name }}</h1>
+          <p v-if="store.description" class="text-description description">
+            {{ store.description }}
+          </p>
+          <p v-else class="text-description description muted">아직 상점 소개가 없어요.</p>
         </div>
       </section>
 
       <section class="info" aria-labelledby="business-info-title">
-        <h2 id="business-info-title">사업자 정보</h2>
+        <h2 class="section-title" id="business-info-title">사업자 정보</h2>
         <dl class="info-grid">
           <div v-for="item in businessInfo" :key="item.label" class="info-item">
             <component :is="item.icon" :size="22" class="info-icon" aria-hidden="true" />
@@ -206,27 +208,13 @@ watch(storeId, fetchStore, { immediate: true })
   padding: 8px 16px;
   border-radius: 999px;
   background: var(--color-white);
-  font-size: 14px;
-  font-weight: 800;
-}
-
-h1 {
-  font-size: 38px;
-  font-weight: 900;
-  letter-spacing: -1.2px;
-  line-height: 1.25;
-  word-break: keep-all;
+  font: var(--font-label);
 }
 
 .description {
   margin-top: 14px;
   max-width: 640px;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.6;
-  color: var(--color-navy-soft);
   white-space: pre-line;
-  word-break: keep-all;
 }
 
 .description.muted {
@@ -241,18 +229,8 @@ h1 {
 }
 
 h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin-bottom: 20px;
-  font-size: 22px;
-  font-weight: 900;
-}
-
-h2::after {
-  content: '✦';
-  font-size: 15px;
-  color: var(--color-red);
+  font-size: 1.375rem;
 }
 
 .info-grid {
@@ -283,14 +261,12 @@ h2::after {
 }
 
 dt {
-  font-size: 13px;
-  font-weight: 700;
+  font: var(--font-meta);
   color: var(--color-navy-soft);
 }
 
 dd {
-  font-size: 16px;
-  font-weight: 800;
+  font: var(--font-value);
   overflow-wrap: anywhere;
 }
 
@@ -334,8 +310,7 @@ dd a:hover {
   padding: 0 28px;
   border-radius: 999px;
   background: var(--color-red);
-  font-size: 16px;
-  font-weight: 900;
+  font: var(--font-action);
   text-decoration: none;
 }
 

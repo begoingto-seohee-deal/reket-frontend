@@ -42,9 +42,9 @@ watch(isFinished, (finished, wasFinished) => {
 
     <div v-if="event" class="hero-text">
       <span class="chip"><span class="dot" />곧 오픈 · {{ event.categoryName }}</span>
-      <h1>{{ event.title }}</h1>
-      <p class="description">
-        <RouterLink :to="`/stores/${event.storeId}`" class="store-link">{{
+      <h1 class="hero-title">{{ event.title }}</h1>
+      <p class="description text-description">
+        <RouterLink :to="`/stores/${event.storeId}`" class="text-link">{{
           event.storeName
         }}</RouterLink>
         · {{ formatEventDateTime(event.startAt) }} 오픈 · 품절돼도 대기 신청으로 취소 재고를 먼저
@@ -65,8 +65,8 @@ watch(isFinished, (finished, wasFinished) => {
 
     <div v-else class="hero-text">
       <span class="chip"><span class="dot" />RE:KET</span>
-      <h1>한정 수량도<br /><mark>차례대로</mark> 챙겨줄게</h1>
-      <p class="description">
+      <h1 class="hero-title">한정 수량도<br /><mark>차례대로</mark> 챙겨줄게</h1>
+      <p class="description text-description">
         선착순으로 열리는 이벤트를 만나 보세요. 품절돼도 대기 신청으로 취소 재고를 먼저 받아요.
       </p>
     </div>
@@ -115,7 +115,7 @@ watch(isFinished, (finished, wasFinished) => {
 
 .sparkle {
   position: absolute;
-  line-height: 1;
+  line-height: var(--leading-number);
 }
 
 .sparkle-1 {
@@ -138,6 +138,7 @@ watch(isFinished, (finished, wasFinished) => {
 }
 
 .hero-text {
+  min-width: 0;
   position: relative;
   z-index: 1;
   max-width: 560px;
@@ -151,8 +152,7 @@ watch(isFinished, (finished, wasFinished) => {
   padding: 8px 16px;
   border-radius: 999px;
   background: var(--color-white);
-  font-size: 14px;
-  font-weight: 800;
+  font: var(--font-label);
 }
 
 .dot {
@@ -164,11 +164,6 @@ watch(isFinished, (finished, wasFinished) => {
 
 h1 {
   margin-bottom: 12px;
-  font-size: 40px;
-  font-weight: 900;
-  line-height: 1.25;
-  letter-spacing: -1.5px;
-  word-break: keep-all;
 }
 
 h1 mark {
@@ -180,17 +175,6 @@ h1 mark {
 
 .description {
   margin-bottom: 26px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-navy-soft);
-  word-break: keep-all;
-}
-
-.store-link {
-  color: var(--color-navy);
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .countdown {
@@ -202,8 +186,7 @@ h1 mark {
 
 .countdown-label {
   margin-right: 6px;
-  font-size: 14px;
-  font-weight: 800;
+  font: var(--font-label);
 }
 
 .countdown-box {
@@ -241,8 +224,7 @@ h1 mark {
   padding: 0 28px;
   border-radius: 999px;
   background: var(--color-red);
-  font-size: 16px;
-  font-weight: 900;
+  font: var(--font-action);
   text-decoration: none;
   transition: transform 0.12s;
 }
@@ -270,9 +252,8 @@ h1 mark {
   padding: 14px 20px;
   border-radius: 24px 24px 24px 6px;
   background: var(--color-white);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.45;
+  font: var(--font-navigation);
+  line-height: var(--leading-body);
 }
 
 .bubble b {
@@ -284,6 +265,31 @@ h1 mark {
 @media (max-width: 1100px) {
   .mascot {
     display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .hero {
+    padding: 28px 20px;
+  }
+  .countdown {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .countdown-label {
+    flex-basis: 100%;
+  }
+  .countdown-box {
+    min-width: 0;
+    flex: 1;
+    padding: 10px 4px;
+    border-radius: 12px;
+  }
+  .countdown-box strong {
+    font-size: 1.25rem;
+  }
+  .separator {
+    font-size: 1rem;
   }
 }
 </style>

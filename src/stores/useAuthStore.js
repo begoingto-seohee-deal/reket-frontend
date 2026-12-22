@@ -1,12 +1,19 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { login as requestLogin, logout as requestLogout } from '@/api/auth'
-import { clearTokens, getRefreshToken, hasRefreshToken, saveTokens } from '@/utils/tokenStorage'
+import {
+  clearTokens,
+  getRefreshToken,
+  hasUnexpiredRefreshToken,
+  saveTokens,
+} from '@/utils/tokenStorage'
 
 // 토큰 원본은 tokenStorage에만 두고, 스토어는 화면 표시용 로그인 여부만 관리한다.
 export const useAuthStore = defineStore('auth', () => {
   // Access 토큰이 만료돼도 Refresh 토큰이 있으면 재발급으로 이어갈 수 있으므로 로그인 상태로 본다.
-  const isLoggedIn = ref(hasRefreshToken())
+  const isLoggedIn = ref(hasUnexpiredRefreshToken())
+  // 접속 시 이미 만료된 토큰은 지워, 이후 요청에 실리거나 재발급에 쓰이지 않게 한다.
+  if (!isLoggedIn.value) clearTokens()
 
   async function login(credentials) {
     const tokens = await requestLogin(credentials)

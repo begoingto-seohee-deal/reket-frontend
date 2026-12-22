@@ -71,8 +71,7 @@ button {
   height: 48px;
   border-radius: 16px;
   background: var(--color-white);
-  font-size: 15px;
-  font-weight: 900;
+  font: var(--font-action-small);
   display: grid;
   place-items: center;
 }
