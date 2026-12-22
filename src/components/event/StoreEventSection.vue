@@ -126,8 +126,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .summary {
@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
+  gap: var(--space-6);
   transition: opacity 0.15s;
 }
 
@@ -154,8 +154,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 40px 24px;
+  gap: var(--space-4);
+  padding: 40px var(--space-6);
   border-radius: var(--radius-chunky);
   background: var(--color-white);
   text-align: center;
