@@ -63,6 +63,12 @@ const router = createRouter({
       component: () => import('@/views/seller/EventCreateView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/mypage',
+      name: 'mypage',
+      component: () => import('@/views/mypage/MyPageView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 })
 
