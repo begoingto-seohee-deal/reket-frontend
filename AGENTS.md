@@ -20,12 +20,12 @@
 - Lucide Vue Next
 - @microsoft/fetch-event-source
 - ESLint / Prettier
-- pnpm
+- npm
 
 ### 기술 스택 관련 규칙
 
-- 패키지 매니저는 pnpm으로 통일한다.
-- npm, yarn과 혼용하지 않는다.
+- 패키지 매니저는 npm으로 통일한다.
+- pnpm, yarn과 혼용하지 않는다.
 - 새로운 라이브러리 설치는 개발자의 승인 이후 진행한다.
 - 기존 기술 스택을 임의로 변경하지 않는다.
 - 실험적 기능 및 불안정한 버전의 라이브러리 사용을 지양한다.
@@ -261,8 +261,8 @@
 
 작업 완료 전 가능한 범위에서 다음 명령어를 실행한다.
 
-- pnpm lint
-- pnpm build
+- npm run lint
+- npm run build
 
 추가로 다음 항목을 확인한다.
 
