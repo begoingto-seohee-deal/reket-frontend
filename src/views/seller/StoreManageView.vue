@@ -12,6 +12,7 @@ import { getCategories } from '@/api/category'
 import { getEvents } from '@/api/event'
 import { deleteStore, getMyStores, updateStore } from '@/api/store'
 import { getApiErrorCode, getApiErrorMessage } from '@/utils/apiError'
+import { toStoreFieldError } from '@/utils/storeValidation'
 import { formatDate } from '@/utils/format'
 
 const route = useRoute()
@@ -122,8 +123,13 @@ async function handleSave(payload) {
     isEditing.value = false
     savedMessage.value = '상점 정보를 저장했어요.'
   } catch (error) {
-    if (getApiErrorCode(error) === 'CATEGORY_NOT_FOUND') {
+    const code = getApiErrorCode(error)
+    const fieldError =
+      code === 'INVALID_INPUT' ? toStoreFieldError(error.response.data.message) : null
+    if (code === 'CATEGORY_NOT_FOUND') {
       saveFieldErrors.value = { categoryId: '없는 카테고리예요. 다시 골라 주세요.' }
+    } else if (fieldError) {
+      saveFieldErrors.value = fieldError
     } else {
       saveError.value = getApiErrorMessage(error)
     }

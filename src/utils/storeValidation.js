@@ -79,3 +79,20 @@ export function toStorePayload(form) {
     businessRegistrationNumber: form.businessRegistrationNumber.trim(),
   }
 }
+
+const STORE_FORM_FIELDS = [
+  'categoryId',
+  'name',
+  'phoneNumber',
+  'businessRegistrationNumber',
+  'email',
+  'imageUrl',
+  'description',
+]
+
+// 서버 INVALID_INPUT 메시지는 "필드: 메시지" 형식이라, 상점 폼 항목이면 그 칸 아래에 보여준다.
+export function toStoreFieldError(message) {
+  const match = /^(\w+): (.+)$/.exec(message ?? '')
+  if (!match || !STORE_FORM_FIELDS.includes(match[1])) return null
+  return { [match[1]]: match[2] }
+}

@@ -9,6 +9,7 @@ import StoreForm from '@/components/seller/StoreForm.vue'
 import { getCategories } from '@/api/category'
 import { createStore } from '@/api/store'
 import { getApiErrorCode, getApiErrorMessage } from '@/utils/apiError'
+import { toStoreFieldError } from '@/utils/storeValidation'
 
 const router = useRouter()
 
@@ -40,8 +41,13 @@ async function handleSubmit(payload) {
     const store = await createStore(payload)
     router.replace({ name: 'seller-store-manage', params: { storeId: store.storeId } })
   } catch (error) {
-    if (getApiErrorCode(error) === 'CATEGORY_NOT_FOUND') {
+    const code = getApiErrorCode(error)
+    const fieldError =
+      code === 'INVALID_INPUT' ? toStoreFieldError(error.response.data.message) : null
+    if (code === 'CATEGORY_NOT_FOUND') {
       serverFieldErrors.value = { categoryId: '없는 카테고리예요. 다시 골라 주세요.' }
+    } else if (fieldError) {
+      serverFieldErrors.value = fieldError
     } else {
       serverError.value = getApiErrorMessage(error)
     }
