@@ -1,0 +1,29 @@
+// 대기 상태 값은 API(WaitlistStatus enum)를 따르고, 여기서는 화면 표시 문구만 정의한다.
+export const WAITLIST_STATUS = Object.freeze({
+  ACTIVE: 'ACTIVE',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+})
+
+export const WAITLIST_STATUS_TABS = [
+  WAITLIST_STATUS.ACTIVE,
+  WAITLIST_STATUS.COMPLETED,
+  WAITLIST_STATUS.CANCELLED,
+  WAITLIST_STATUS.CLOSED,
+]
+
+export const WAITLIST_STATUS_LABEL = Object.freeze({
+  [WAITLIST_STATUS.ACTIVE]: '대기 중',
+  [WAITLIST_STATUS.COMPLETED]: '완료',
+  [WAITLIST_STATUS.CANCELLED]: '취소',
+  [WAITLIST_STATUS.CLOSED]: '마감',
+})
+
+// 서버 상태가 바뀌어 요청이 거절된 경우. 안내 후 목록을 다시 조회한다.
+export const WAITLIST_STALE_ERROR_CODES = [
+  'WAITLIST_CONCURRENTLY_MODIFIED',
+  'WAITLIST_NOT_ACTIVE',
+  'NO_REMAINING_QUANTITY',
+  'WAITLIST_NOT_FOUND',
+]
