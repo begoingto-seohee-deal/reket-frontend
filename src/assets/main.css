@@ -49,6 +49,8 @@
   --font-action: 900 1rem/var(--leading-compact) var(--font-family-base);
   --font-action-small: 900 0.9375rem/var(--leading-compact) var(--font-family-base);
   --font-navigation: 700 0.9375rem/var(--leading-compact) var(--font-family-base);
+  /* 수량 스테퍼처럼 숫자 하나를 크게 보여주는 곳 */
+  --font-number-large: 900 1.625rem/var(--leading-number) var(--font-family-base);
 }
 
 *,

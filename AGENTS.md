@@ -184,14 +184,15 @@
 
 - 글자 크기·굵기·행간은 컴포넌트에서 숫자로 직접 정하지 않고 `src/assets/main.css`의 공통 클래스와 변수를 쓴다.
 
-| 용도                   | 사용                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| 페이지 제목            | `.page-title` (메인 히어로는 `.hero-title`)                                                            |
-| 섹션 제목              | `.section-title` (✦ 장식 포함. 따로 `::after`를 만들지 않는다)                                         |
-| 카드·목록 항목 제목    | `.card-title`                                                                                          |
-| 설명 문장              | `.text-description`                                                                                    |
-| 본문 링크              | `.text-link`                                                                                           |
-| 라벨·메타·값·버튼·메뉴 | `font: var(--font-label)`, `--font-meta`, `--font-value`, `--font-action(-small)`, `--font-navigation` |
+| 용도                     | 사용                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| 페이지 제목              | `.page-title` (메인 히어로는 `.hero-title`)                                                            |
+| 섹션 제목                | `.section-title` (✦ 장식 포함. 따로 `::after`를 만들지 않는다)                                         |
+| 카드·목록 항목 제목      | `.card-title`                                                                                          |
+| 설명 문장                | `.text-description`                                                                                    |
+| 본문 링크                | `.text-link`                                                                                           |
+| 라벨·메타·값·버튼·메뉴   | `font: var(--font-label)`, `--font-meta`, `--font-value`, `--font-action(-small)`, `--font-navigation` |
+| 큰 숫자 (수량 스테퍼 등) | `font: var(--font-number-large)`                                                                       |
 
 - 간격은 `--space-1`(4px)~`--space-7`(28px)을 쓴다. 날짜 입력 줄처럼 여백이 많이 필요 없는 곳은 작은 간격과 `--control-height-compact`(40px)를 쓴다.
 - 입력칸 높이는 `--control-height`(52px), 둥글기는 `--radius-chunky`·`--radius-card`·`--radius-input`을 쓴다.
