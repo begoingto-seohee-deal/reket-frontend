@@ -11,10 +11,10 @@ const authStore = useAuthStore()
 
 // 이벤트는 상점을 고른 뒤에 등록하므로, 메뉴에는 등록이 아니라 관리 화면만 둔다.
 const MENU_ITEMS = [
-  { label: '나의 상점', to: { name: 'seller-stores' }, icon: Store, pathPrefix: '/seller/stores' },
+  { label: '나의 상점', to: '/seller', icon: Store, pathPrefix: '/seller/stores' },
   {
     label: '이벤트 관리',
-    to: { name: 'seller-events' },
+    to: '/seller/events',
     icon: CalendarDays,
     pathPrefix: '/seller/events',
   },
