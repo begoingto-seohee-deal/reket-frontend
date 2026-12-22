@@ -20,8 +20,6 @@ import {
 } from '@/utils/eventStatus'
 
 const EVENT_PAGE_SIZE = 20
-// 서버 정렬이 생성 최신순 고정이라, 오픈 예정 이벤트를 넉넉히 받아 시작 시각이 가장 가까운 것을 고른다.
-const HERO_CANDIDATE_SIZE = 20
 const DEFAULT_STATUS = EVENT_STATUS.OPEN
 // 여러 카드의 카운트다운이 동시에 끝나도 목록은 한 번만 다시 조회한다.
 const COUNTDOWN_REFETCH_DELAY_MS = 1000
@@ -104,9 +102,9 @@ const heroEvent = ref(null)
 
 async function fetchHeroEvent() {
   try {
-    const result = await getEvents({ status: EVENT_STATUS.UPCOMING, size: HERO_CANDIDATE_SIZE })
-    heroEvent.value =
-      [...result.content].sort((a, b) => a.startAt.localeCompare(b.startAt))[0] ?? null
+    // 오픈 예정 중 시작 시각이 가장 가까운 이벤트 하나 (서버 정렬)
+    const result = await getEvents({ status: EVENT_STATUS.UPCOMING, sort: 'startAt', size: 1 })
+    heroEvent.value = result.content[0] ?? null
   } catch {
     // 히어로는 보조 영역이라 실패하면 기본 문구를 보여준다.
     heroEvent.value = null

@@ -5,6 +5,7 @@ import { Building2, CalendarDays, Mail, Phone, RefreshCw } from 'lucide-vue-next
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import StoreEventSection from '@/components/event/StoreEventSection.vue'
 import chachaDuo from '@/assets/images/chacha-duo.png'
 import chachaGreen from '@/assets/images/chacha-green.png'
 import { getCategories } from '@/api/category'
@@ -135,6 +136,8 @@ watch(storeId, fetchStore, { immediate: true })
           </div>
         </dl>
       </section>
+
+      <StoreEventSection :store-id="store.storeId" />
     </template>
   </DefaultLayout>
 </template>
