@@ -69,6 +69,12 @@ const router = createRouter({
       component: () => import('@/views/mypage/MyPageView.vue'),
       meta: { requiresAuth: true },
     },
+    // 등록되지 않은 주소는 빈 화면 대신 안내 페이지를 보여준다. 항상 마지막에 둔다.
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/error/NotFoundView.vue'),
+    },
   ],
 })
 
@@ -84,6 +90,28 @@ router.beforeEach((to) => {
   if (to.meta.guestOnly && isLoggedIn) {
     return { path: '/' }
   }
+})
+
+// 새로 배포하면 화면 파일 이름이 바뀌어, 이전 버전을 열어 둔 사용자는 화면 이동 중 파일을 받지 못한다.
+// 이동하려던 주소로 한 번만 새로 불러오고, 그래도 실패하면 반복하지 않도록 주소별로 기록한다.
+const CHUNK_RELOAD_KEY = 'reket:chunk-reload-path'
+
+function isChunkLoadError(error) {
+  return /Failed to fetch dynamically imported module|Importing a module script failed/i.test(
+    error?.message ?? '',
+  )
+}
+
+router.onError((error, to) => {
+  if (!isChunkLoadError(error)) return
+  if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === to.fullPath) return
+
+  sessionStorage.setItem(CHUNK_RELOAD_KEY, to.fullPath)
+  window.location.assign(to.fullPath)
+})
+
+router.afterEach(() => {
+  sessionStorage.removeItem(CHUNK_RELOAD_KEY)
 })
 
 export default router
