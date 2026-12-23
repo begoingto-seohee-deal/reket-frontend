@@ -290,7 +290,7 @@
 - npm test
 - npm run build
 
-테스트는 Vitest로 화면 없는 로직(`src/api`, `src/utils`)만 작성하고, 대상 파일 옆에 `*.test.js`로 둔다. 화면 컴포넌트 테스트와 CI 실행은 아직 하지 않는다. (#57)
+테스트는 Vitest로 화면 없는 로직(`src/api`, `src/utils`)만 작성하고, 대상 파일 옆에 `*.test.js`로 둔다. CI 검사 단계에서도 `npm test`를 실행한다. 화면 컴포넌트 테스트는 아직 하지 않는다. (#57)
 
 추가로 다음 항목을 확인한다.
 
