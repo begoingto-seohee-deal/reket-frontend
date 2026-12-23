@@ -105,6 +105,7 @@ a {
 .hero-title,
 .page-title,
 .section-title,
+.card-heading,
 .card-title {
   font-weight: 800;
   line-height: var(--leading-title);
@@ -138,6 +139,13 @@ a {
   content: '✦' / '';
   color: var(--color-red);
   font-size: 0.55em;
+}
+
+/* 판매자 화면의 흰 카드 제목 (판매 일정, 상품, 판매 현황 등). 섹션 제목보다 작고 카드 항목 제목보다 크다. */
+.card-heading {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 .card-title {

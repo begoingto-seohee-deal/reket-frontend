@@ -352,12 +352,6 @@ label {
   font: var(--font-action-small);
 }
 
-.card-heading {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
 .rows {
   display: flex;
   flex-direction: column;

@@ -163,7 +163,7 @@ defineExpose({ refresh })
   <section class="sales-status" aria-labelledby="sales-status-title">
     <div class="head">
       <div class="head-text">
-        <h2 id="sales-status-title" class="card-title">판매 현황</h2>
+        <h2 id="sales-status-title" class="card-heading">판매 현황</h2>
         <p v-if="checkedAtText" class="meta" role="status">{{ checkedAtText }} 기준</p>
       </div>
       <BaseButton

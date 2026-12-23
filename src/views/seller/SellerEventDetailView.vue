@@ -531,12 +531,6 @@ async function handleEventDelete() {
   opacity: 0.55;
 }
 
-.card-heading {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
 .schedule {
   display: grid;
   gap: var(--space-1);
