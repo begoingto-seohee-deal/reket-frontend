@@ -20,6 +20,7 @@
 - Lucide Vue Next
 - @microsoft/fetch-event-source
 - ESLint / Prettier
+- Vitest (API·유틸 로직 테스트)
 - npm
 
 ### 기술 스택 관련 규칙
@@ -284,7 +285,10 @@
 작업 완료 전 가능한 범위에서 다음 명령어를 실행한다.
 
 - npm run lint
+- npm test
 - npm run build
+
+테스트는 Vitest로 화면 없는 로직(`src/api`, `src/utils`)만 작성하고, 대상 파일 옆에 `*.test.js`로 둔다. 화면 컴포넌트 테스트와 CI 실행은 아직 하지 않는다. (#57)
 
 추가로 다음 항목을 확인한다.
 
