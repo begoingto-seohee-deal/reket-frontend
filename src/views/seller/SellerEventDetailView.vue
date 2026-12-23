@@ -5,7 +5,7 @@ import { ExternalLink, Package, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import SellerLayout from '@/layouts/SellerLayout.vue'
 import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import AiSalesAnalysis from '@/components/seller/AiSalesAnalysis.vue'
+import AiSalesChat from '@/components/seller/AiSalesChat.vue'
 import ProductFormDialog from '@/components/seller/ProductFormDialog.vue'
 import SellerBreadcrumb from '@/components/seller/SellerBreadcrumb.vue'
 import SellerImage from '@/components/seller/SellerImage.vue'
@@ -328,7 +328,7 @@ async function handleEventDelete() {
           @refresh="reloadProducts"
         />
 
-        <AiSalesAnalysis v-if="products.length" class="card" :event-id="eventId" />
+        <AiSalesChat v-if="products.length" :event-id="eventId" />
 
         <BaseAlert v-if="noticeMessage" tone="success">{{ noticeMessage }}</BaseAlert>
         <BaseAlert v-if="actionErrorMessage" tone="error">{{ actionErrorMessage }}</BaseAlert>
