@@ -54,6 +54,7 @@
 - allocation: 우선 배정
 - mypage: 사용자 내역 관리
 - seller: 판매자 센터
+- error: 없는 주소 등 오류 안내
 
 ### 구조 관련 규칙
 
