@@ -1,3 +1,4 @@
+import { ADMISSION_STATUS } from '@/utils/admissionStatus'
 import client from './client'
 
 // 판매 이벤트 접속 대기열(백엔드 5.7). 모두 로그인 필요. 사용자 기준이라 여러 탭에서 불러도 자리는 하나다.
@@ -19,4 +20,11 @@ export function getMyQueueStatus(eventId) {
 // 줄에서 나가기 / 입장 반납. 줄에 없어도 204.
 export function leaveQueue(eventId) {
   return client.delete(`/api/v1/events/${eventId}/queue/me`)
+}
+
+// 구매를 마친 사람의 입장 자리를 반납해 다음 사람이 바로 들어오게 한다. 반납하지 않으면 입장 유효 시간(5분) 동안 묶인다.
+// 나가기 API는 대기 줄에서도 빼므로, 추가 구매를 위해 다시 줄을 서 있으면 순번을 잃지 않게 그대로 둔다.
+export async function releaseAdmission(eventId) {
+  const { status } = await getMyQueueStatus(eventId)
+  if (status === ADMISSION_STATUS.ADMITTED) await leaveQueue(eventId)
 }

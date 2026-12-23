@@ -5,6 +5,7 @@ import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
+import { releaseAdmission } from '@/api/admission'
 import { cancelOrder, confirmOrder, getOrder } from '@/api/order'
 import { useCountdown } from '@/composables/useCountdown'
 import { parseServerDateTime, useServerClock } from '@/composables/useServerClock'
@@ -148,6 +149,8 @@ async function runAction(action) {
     order.value = await request(order.value.orderId)
     noticeMessage.value = action === 'confirm' ? '구매를 확정했어요.' : '주문을 취소했어요.'
     isCancelDialogOpen.value = false
+    // 구매는 이미 끝났으므로 기다리거나 실패를 알리지 않는다. 줄을 서지 않은 주문이면 404이고, 실패해도 서버가 5분 뒤 자리를 비운다.
+    if (action === 'confirm') releaseAdmission(order.value.eventId).catch(() => {})
   } catch (error) {
     actionErrorMessage.value = getApiErrorMessage(error)
     if (ORDER_STALE_ERROR_CODES.includes(getApiErrorCode(error))) {
