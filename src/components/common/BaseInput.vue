@@ -53,7 +53,7 @@ label {
 input {
   min-width: 0;
   width: 100%;
-  height: 56px;
+  height: var(--control-height);
   padding: 0 20px;
   border-radius: var(--radius-input);
   border: 3px solid transparent;

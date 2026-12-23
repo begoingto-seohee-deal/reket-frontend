@@ -102,7 +102,7 @@ watch(isFinished, (finished, wasFinished) => {
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 700;
   background: var(--color-white);
 }
 
@@ -129,7 +129,7 @@ watch(isFinished, (finished, wasFinished) => {
   align-items: center;
   justify-content: space-between;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 

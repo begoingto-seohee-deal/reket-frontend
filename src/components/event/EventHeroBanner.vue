@@ -200,7 +200,7 @@ h1 mark {
 .countdown-box strong {
   display: block;
   font-size: 32px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -213,7 +213,7 @@ h1 mark {
 
 .separator {
   font-size: 26px;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--color-navy-faint);
 }
 

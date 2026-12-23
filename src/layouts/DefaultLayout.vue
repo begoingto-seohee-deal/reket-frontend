@@ -124,7 +124,7 @@ async function handleLogout() {
 }
 
 .header-inner {
-  height: 84px;
+  height: 64px;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -134,15 +134,15 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 26px;
-  font-weight: 900;
+  font-size: 24px;
+  font-weight: 800;
   letter-spacing: -0.5px;
   text-decoration: none;
   flex-shrink: 0;
 }
 
 .logo img {
-  height: 36px;
+  height: 32px;
 }
 
 .colon {
@@ -161,11 +161,11 @@ async function handleLogout() {
   min-width: 0;
   flex: 1;
   max-width: 520px;
-  height: 52px;
+  height: var(--control-height);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 22px;
+  gap: 8px;
+  padding: 0 18px;
   border-radius: 999px;
   border: 3px solid transparent;
   background: var(--color-white);
@@ -186,7 +186,7 @@ async function handleLogout() {
   border: none;
   outline: none;
   background: none;
-  font-size: 16px;
+  font: var(--font-body);
 }
 
 .search input::placeholder {
@@ -201,8 +201,8 @@ async function handleLogout() {
 }
 
 .nav-button {
-  height: 48px;
-  padding: 0 18px;
+  height: var(--control-height-compact);
+  padding: 0 16px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;

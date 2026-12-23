@@ -117,7 +117,7 @@ async function handleLogout() {
 }
 
 .header-inner {
-  min-height: 84px;
+  min-height: 64px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -128,14 +128,14 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 26px;
-  font-weight: 900;
+  font-size: 24px;
+  font-weight: 800;
   letter-spacing: -0.5px;
   text-decoration: none;
 }
 
 .logo img {
-  height: 36px;
+  height: 32px;
 }
 
 .badge {
@@ -153,7 +153,7 @@ async function handleLogout() {
 }
 
 .header-button {
-  height: 44px;
+  height: var(--control-height-compact);
   padding: 0 var(--space-4);
   border-radius: 999px;
   display: inline-flex;
@@ -211,7 +211,7 @@ async function handleLogout() {
 
 .menu-item.active {
   background: var(--color-sky);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 a.menu-item:hover:not(.active) {
@@ -225,7 +225,7 @@ a.menu-item:hover:not(.active) {
 .menu-group {
   margin: var(--space-3) 14px var(--space-1);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--color-navy-soft);
 }
 

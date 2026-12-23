@@ -85,6 +85,6 @@ const showsImage = computed(() => isHttpUrl(props.imageUrl) && !hasLoadError.val
   place-items: center;
   background: var(--color-red);
   font-size: 15px;
-  font-weight: 900;
+  font-weight: 800;
 }
 </style>
