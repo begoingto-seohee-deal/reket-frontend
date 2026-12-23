@@ -1,6 +1,8 @@
 <script setup>
+import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
+import MyAllocationSection from '@/components/mypage/MyAllocationSection.vue'
 import MyInfoSection from '@/components/mypage/MyInfoSection.vue'
 import MyWaitlistSection from '@/components/mypage/MyWaitlistSection.vue'
 import chachaPink from '@/assets/images/chacha-pink.png'
@@ -8,6 +10,7 @@ import { useAuthStore } from '@/stores/useAuthStore'
 
 const route = useRoute()
 const authStore = useAuthStore()
+const waitlistSection = ref(null)
 </script>
 
 <template>
@@ -17,7 +20,7 @@ const authStore = useAuthStore()
     <!-- 비로그인 진입은 라우트 가드(requiresAuth)가 막고, 화면에 있는 동안 세션이 끝난 경우에만 이 안내가 보인다. -->
     <section v-if="!authStore.isLoggedIn" class="login-required">
       <img :src="chachaPink" alt="" />
-      <p class="text-description">로그인하면 내 정보와 대기 신청을 볼 수 있어요.</p>
+      <p class="text-description">로그인하면 내 정보와 대기 신청, 배정 내역을 볼 수 있어요.</p>
       <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="login-link">
         로그인하기
       </RouterLink>
@@ -25,7 +28,8 @@ const authStore = useAuthStore()
 
     <template v-else>
       <MyInfoSection />
-      <MyWaitlistSection />
+      <MyAllocationSection @changed="waitlistSection?.refresh()" />
+      <MyWaitlistSection ref="waitlistSection" />
     </template>
   </DefaultLayout>
 </template>
