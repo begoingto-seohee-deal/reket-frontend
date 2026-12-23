@@ -99,11 +99,13 @@ const { parts, isFinished } = useCountdown(
 // 남은 시간은 안내용이다. 0이 되면 버튼을 막고 다시 조회해 만료 여부는 서버 상태를 따른다.
 // 서버 만료 처리보다 조회가 조금 앞서거나(보정 시계 오차) 다른 조회 중에 0이 되면 아직 RESERVED로 남으므로,
 // 조회가 끝날 때마다 다시 확인하고 정해진 횟수까지 잠시 뒤 한 번 더 조회한다.
-watch([isFinished, loading], ([finished, isLoading]) => {
+watch([isFinished, loading], ([finished, isLoading], [wasFinished]) => {
   if (!finished || !isReserved.value || isLoading || expiryRecheckTimer) return
   if (expiryRecheckCount.value >= EXPIRY_RECHECK_MAX_COUNT) return
-  // 처음은 0이 된 즉시, 그 뒤로는 서버 만료 처리를 기다렸다가 조회한다.
-  const delay = expiryRecheckCount.value === 0 ? 0 : EXPIRY_RECHECK_DELAY_MS
+  // 보던 중 카운트다운이 0이 된 순간에만 바로 조회한다. 주문을 열 때 이미 만료 시각이 지났다면
+  // 방금 조회한 결과를 받은 직후라 같은 조회를 또 보내지 않고, 서버 만료 처리를 기다렸다가 조회한다.
+  const justFinished = !wasFinished
+  const delay = justFinished && expiryRecheckCount.value === 0 ? 0 : EXPIRY_RECHECK_DELAY_MS
   expiryRecheckCount.value += 1
   expiryRecheckTimer = setTimeout(() => {
     expiryRecheckTimer = null
@@ -201,9 +203,8 @@ function closeCancelDialog() {
         </strong>
         <strong v-else class="timer" role="status">시간 종료 · 상태 확인 중</strong>
         <p>시간 안에 구매를 확정하지 않으면 확보한 수량이 다른 사람에게 돌아가요.</p>
-        <BaseButton v-if="isExpiryCheckStalled" variant="secondary" @click="loadOrder">
-          상태 다시 확인
-        </BaseButton>
+        <!-- 카드 배경(하늘색)과 보조 버튼이 같은 색이라 묻히므로, 꼭 찾아야 하는 이 버튼은 기본(빨강) 버튼을 쓴다. -->
+        <BaseButton v-if="isExpiryCheckStalled" @click="loadOrder"> 상태 다시 확인 </BaseButton>
       </section>
 
       <BaseAlert v-if="noticeMessage" tone="success">{{ noticeMessage }}</BaseAlert>
