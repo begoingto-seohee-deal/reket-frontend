@@ -559,7 +559,7 @@ h2 {
   margin-bottom: 0;
 }
 .waitlist-button {
-  height: 40px;
+  height: var(--control-height-compact);
   padding: 0 var(--space-4);
   font: var(--font-action-small);
 }
