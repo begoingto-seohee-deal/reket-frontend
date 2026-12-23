@@ -626,7 +626,7 @@ textarea:focus {
   padding: 0 var(--space-5);
   border-radius: 20px;
   font-size: 26px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 
@@ -664,7 +664,7 @@ textarea:focus {
 
 .card-heading {
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 
@@ -688,7 +688,7 @@ textarea:focus {
   align-items: center;
   gap: 6px;
   font: var(--font-meta);
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .schedule-status.ok {
@@ -753,7 +753,7 @@ textarea:focus {
 
 .timeline-label span {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .timeline-label strong {
@@ -797,7 +797,7 @@ textarea:focus {
   display: grid;
   place-items: center;
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .dot.red {

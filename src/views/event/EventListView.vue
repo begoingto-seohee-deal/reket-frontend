@@ -289,17 +289,17 @@ onBeforeUnmount(() => {
 .tabs {
   display: flex;
   gap: 6px;
-  padding: 6px;
+  padding: 4px;
   border-radius: 999px;
   background: var(--color-white);
 }
 
 .tab {
-  height: 46px;
-  padding: 0 22px;
+  height: 36px;
+  padding: 0 20px;
   border-radius: 999px;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--color-navy-soft);
 }
 
@@ -320,8 +320,8 @@ onBeforeUnmount(() => {
 }
 
 .chip {
-  height: 44px;
-  padding: 0 20px;
+  height: 34px;
+  padding: 0 16px;
   border-radius: 999px;
   background: var(--color-white);
   font: var(--font-navigation);
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
 .chip.active {
   background: var(--color-green);
   color: var(--color-navy);
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .grid {
@@ -371,7 +371,7 @@ onBeforeUnmount(() => {
 
 .empty h3 {
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .empty p {

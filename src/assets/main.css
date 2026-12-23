@@ -41,16 +41,16 @@
   --leading-body: 1.5;
   --leading-prose: 1.6;
 
-  --font-body: 400 1rem/var(--leading-body) var(--font-family-base);
+  --font-body: 600 1rem/var(--leading-body) var(--font-family-base);
   --font-description: 600 1rem/var(--leading-prose) var(--font-family-base);
-  --font-label: 800 0.875rem/var(--leading-compact) var(--font-family-base);
-  --font-meta: 700 0.8125rem/var(--leading-compact) var(--font-family-base);
-  --font-value: 800 1rem/var(--leading-compact) var(--font-family-base);
-  --font-action: 900 1rem/var(--leading-compact) var(--font-family-base);
-  --font-action-small: 900 0.9375rem/var(--leading-compact) var(--font-family-base);
-  --font-navigation: 700 0.9375rem/var(--leading-compact) var(--font-family-base);
+  --font-label: 700 0.875rem/var(--leading-compact) var(--font-family-base);
+  --font-meta: 600 0.8125rem/var(--leading-compact) var(--font-family-base);
+  --font-value: 700 1rem/var(--leading-compact) var(--font-family-base);
+  --font-action: 700 1rem/var(--leading-compact) var(--font-family-base);
+  --font-action-small: 700 0.9375rem/var(--leading-compact) var(--font-family-base);
+  --font-navigation: 600 0.9375rem/var(--leading-compact) var(--font-family-base);
   /* 수량 스테퍼처럼 숫자 하나를 크게 보여주는 곳 */
-  --font-number-large: 900 1.625rem/var(--leading-number) var(--font-family-base);
+  --font-number-large: 800 1.625rem/var(--leading-number) var(--font-family-base);
 }
 
 *,
@@ -95,7 +95,7 @@ a {
 .page-title,
 .section-title,
 .card-title {
-  font-weight: 900;
+  font-weight: 800;
   line-height: var(--leading-title);
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -141,7 +141,7 @@ a {
 
 .text-link {
   color: var(--color-navy);
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
@@ -172,6 +172,6 @@ a {
   background: var(--color-red);
   color: var(--color-navy);
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
 }

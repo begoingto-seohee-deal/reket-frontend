@@ -442,7 +442,7 @@ async function handleEventDelete() {
 
 .event-title {
   font-size: clamp(1.5rem, 4vw, 2rem);
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
   line-height: var(--leading-title);
   overflow-wrap: anywhere;
@@ -453,7 +453,7 @@ async function handleEventDelete() {
   border-radius: 999px;
   background: var(--color-sky);
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .status-badge.OPEN {
@@ -507,7 +507,7 @@ async function handleEventDelete() {
 
 .card-heading {
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 

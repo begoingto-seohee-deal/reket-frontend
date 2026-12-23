@@ -129,7 +129,7 @@ async function handleLogout() {
   align-items: center;
   gap: 10px;
   font-size: 26px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.5px;
   text-decoration: none;
 }
@@ -211,7 +211,7 @@ async function handleLogout() {
 
 .menu-item.active {
   background: var(--color-sky);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 a.menu-item:hover:not(.active) {
@@ -225,7 +225,7 @@ a.menu-item:hover:not(.active) {
 .menu-group {
   margin: var(--space-3) 14px var(--space-1);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--color-navy-soft);
 }
 

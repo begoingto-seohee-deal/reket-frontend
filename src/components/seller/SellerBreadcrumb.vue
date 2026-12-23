@@ -44,7 +44,7 @@ a:hover {
 
 h1 {
   font: inherit;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--color-navy);
   overflow-wrap: anywhere;
 }

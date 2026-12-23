@@ -312,7 +312,7 @@ watch(storeId, loadStore, { immediate: true })
 
 .store-name {
   font-size: clamp(1.5rem, 4vw, 2rem);
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
   line-height: var(--leading-title);
   overflow-wrap: anywhere;
@@ -391,7 +391,7 @@ watch(storeId, loadStore, { immediate: true })
 
 .info-title {
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 

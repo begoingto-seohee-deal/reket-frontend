@@ -85,7 +85,7 @@ defineProps({
 .visual-copy {
   position: relative;
   font-size: 32px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: var(--leading-compact);
   letter-spacing: -1px;
   text-align: center;
@@ -142,7 +142,7 @@ defineProps({
   align-items: center;
   gap: 8px;
   font-size: 24px;
-  font-weight: 900;
+  font-weight: 800;
   text-decoration: none;
   margin-bottom: 36px;
   align-self: flex-start;
@@ -184,7 +184,7 @@ defineProps({
 .auth-footer :slotted(a) {
   margin-left: 6px;
   color: var(--color-navy);
-  font-weight: 900;
+  font-weight: 800;
   text-decoration: none;
   background: var(--color-green);
   padding: 2px 8px;

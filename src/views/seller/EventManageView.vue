@@ -302,7 +302,7 @@ onMounted(loadStores)
 
 .page-heading {
   font-size: 28px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
   line-height: var(--leading-title);
 }
@@ -457,7 +457,7 @@ onMounted(loadStores)
 
 .store-name {
   font-size: clamp(1.5rem, 4vw, 2rem);
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
   line-height: var(--leading-title);
   overflow-wrap: anywhere;
@@ -482,7 +482,7 @@ onMounted(loadStores)
 
 .events-title {
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 
@@ -554,7 +554,7 @@ onMounted(loadStores)
   border-radius: 999px;
   background: var(--color-sky);
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .status-badge.OPEN {

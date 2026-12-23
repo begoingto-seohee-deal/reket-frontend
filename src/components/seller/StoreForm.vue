@@ -330,7 +330,7 @@ label {
   padding: 0 var(--space-5);
   border-radius: 20px;
   font-size: 26px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 
@@ -354,7 +354,7 @@ label {
 
 .card-heading {
   font-size: 18px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 
