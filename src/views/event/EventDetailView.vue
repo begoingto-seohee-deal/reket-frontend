@@ -150,9 +150,7 @@ function describeOrderError(error) {
     return '주문 결과를 받지 못했어요. 선택을 바꾸지 않고 다시 누르면 같은 주문 요청으로 처리돼요.'
   }
   const code = getApiErrorCode(error)
-  if (code === 'EVENT_NOT_ON_SALE' || code === 'ADMISSION_NOT_ON_SALE') {
-    return '지금은 판매 기간이 아니에요.'
-  }
+  if (code === 'EVENT_NOT_ON_SALE') return '지금은 판매 기간이 아니에요.'
   if (code === 'ADMISSION_REQUIRED') {
     // 응답을 못 받은 주문을 같은 키로 다시 보냈다면 첫 주문이 이미 만들어졌을 수 있다. (백엔드 #113)
     return lastOrderResponseLost
@@ -190,6 +188,15 @@ watch(
   },
 )
 
+// 줄 서기는 아직 주문을 보내기 전 단계라 주문 실패 문구와 따로 안내한다. (PR #62 리뷰)
+function describeQueueError(error) {
+  if (isNetworkError(error)) {
+    return '대기열에 들어가지 못했어요. 네트워크 연결을 확인한 뒤 구매하기를 다시 눌러 주세요.'
+  }
+  if (getApiErrorCode(error) === 'ADMISSION_NOT_ON_SALE') return '지금은 판매 기간이 아니에요.'
+  return getApiErrorMessage(error)
+}
+
 // 대기 후 입장하면 자동으로 주문하지 않는다. 그사이 재고·선택이 바뀌었을 수 있어 사용자가 다시 누르게 한다.
 async function submitOrder() {
   if (ordering.value || !selectedItems.value.length) return
@@ -202,7 +209,7 @@ async function submitOrder() {
       // 대기(WAITING)면 대기열 창이 열리고, 입장하면 창이 닫힌다.
       if (admissionStatus !== ADMISSION_STATUS.ADMITTED) return
     } catch (error) {
-      orderErrorMessage.value = describeOrderError(error)
+      orderErrorMessage.value = describeQueueError(error)
       return
     } finally {
       ordering.value = false
@@ -467,10 +474,14 @@ watch(isFinished, (finished) => {
             구매하기를 누르면 확보할 수 있는 수량만 10분 동안 잡아 둬요. 그 안에 구매를 확정해
             주세요. 사람이 많으면 대기열에서 차례를 기다린 뒤 구매할 수 있어요.
           </p>
-          <BaseAlert v-if="isAdmitted" tone="success" role="status">
-            입장했어요. {{ formatRemainingTime(admittedRemainingParts) }} 안에 구매하기를 눌러
-            주세요.
-          </BaseAlert>
+          <!-- 알림(status)은 입장한 순간 한 번만 읽히게 고정 문구로 두고, 매초 바뀌는 남은 시간은 알림 밖에 둔다. -->
+          <template v-if="isAdmitted">
+            <BaseAlert tone="success">입장했어요. 남은 시간 안에 구매하기를 눌러 주세요.</BaseAlert>
+            <p class="admission-timer">
+              남은 입장 시간
+              <strong>{{ formatRemainingTime(admittedRemainingParts) }}</strong>
+            </p>
+          </template>
           <BaseAlert v-else-if="wasAdmissionExpired" tone="info">
             입장 시간이 지났어요. 구매하기를 다시 누르면 줄을 서요.
           </BaseAlert>
@@ -634,6 +645,15 @@ h2 {
 }
 .order-panel h2 {
   margin-bottom: 0;
+}
+.admission-timer {
+  font: var(--font-meta);
+  color: var(--color-navy-soft);
+}
+.admission-timer strong {
+  font: var(--font-value);
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
 }
 .waitlist-button {
   height: var(--control-height-compact);
