@@ -1,6 +1,15 @@
 <script setup>
 import { computed } from 'vue'
-import { Apple, CakeSlice, Gift, Headphones, Lamp, Package, Shirt, Sparkles } from 'lucide-vue-next'
+import { Package } from 'lucide-vue-next'
+import beautyPerfume from '@/assets/images/default/beauty-perfume.svg'
+import dessertCake from '@/assets/images/default/dessert-cake.svg'
+import dessertMochiSet from '@/assets/images/default/dessert-mochi-set.svg'
+import digitalHeadphone from '@/assets/images/default/digital-headphone.svg'
+import etcGift from '@/assets/images/default/etc-gift.svg'
+import fashionHoodie from '@/assets/images/default/fashion-hoodie.svg'
+import foodTangerine from '@/assets/images/default/food-tangerine.svg'
+import hobbyPalette from '@/assets/images/default/hobby-palette.svg'
+import livingMug from '@/assets/images/default/living-mug.svg'
 
 const props = defineProps({
   imageUrl: {
@@ -21,16 +30,17 @@ const props = defineProps({
   },
 })
 
-// 이미지가 없는 이벤트는 카테고리 아이콘으로 대신한다. (카테고리는 seed로만 관리, 12/14 합의)
-const CATEGORY_ICONS = {
-  1: CakeSlice,
-  2: Apple,
-  3: Shirt,
-  4: Sparkles,
-  5: Lamp,
-  6: Headphones,
-  7: Gift,
-  8: Package,
+// 이미지가 없는 이벤트는 카테고리에 맞는 기본 그림으로 대신한다. (카테고리는 seed로만 관리, 12/14 합의)
+// 다른 상품으로 오해하지 않게 같은 카테고리의 그림 중에서만 고르고, 한 가지 맛이 드러나는 그림은 쓰지 않는다.
+const DEFAULT_IMAGES = {
+  1: [dessertMochiSet, dessertCake],
+  2: [foodTangerine],
+  3: [fashionHoodie],
+  4: [beautyPerfume],
+  5: [livingMug],
+  6: [digitalHeadphone],
+  7: [hobbyPalette],
+  8: [etcGift],
 }
 const BACKGROUND_COLORS = [
   'var(--color-sky)',
@@ -39,7 +49,13 @@ const BACKGROUND_COLORS = [
   'var(--color-lime)',
 ]
 
-const categoryIcon = computed(() => CATEGORY_ICONS[props.categoryId] ?? Package)
+// 목록과 상세에서 같은 그림이 보이도록 무작위 대신 번호(colorSeed)로 고른다.
+// 카테고리를 모르는 화면(마이페이지의 상품 등)에서는 null이라 상자 아이콘을 보여준다.
+const displayImage = computed(() => {
+  if (props.imageUrl) return props.imageUrl
+  const images = DEFAULT_IMAGES[props.categoryId]
+  return images ? images[props.colorSeed % images.length] : null
+})
 const backgroundColor = computed(() =>
   props.dimmed
     ? 'var(--color-cream-deep)'
@@ -49,9 +65,9 @@ const backgroundColor = computed(() =>
 
 <template>
   <div class="event-thumbnail" :class="{ dimmed }" :style="{ background: backgroundColor }">
-    <img v-if="imageUrl" :src="imageUrl" alt="" loading="lazy" />
+    <img v-if="displayImage" :src="displayImage" alt="" loading="lazy" />
     <template v-else>
-      <component :is="categoryIcon" class="category-icon" :stroke-width="1.6" aria-hidden="true" />
+      <Package class="category-icon" :stroke-width="1.6" aria-hidden="true" />
       <span class="sparkle" aria-hidden="true">✦</span>
     </template>
     <slot />
