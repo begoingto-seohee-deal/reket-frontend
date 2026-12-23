@@ -1,0 +1,190 @@
+# PR·push마다 lint·포맷·빌드를 검사한다 (WBS 9.8, #50).
+# dev·main push에서 검사를 통과하면 이미지를 GHCR에 올리고 운영 서버의 web을 교체한다. PR에서는 check만 돈다.
+# 운영 compose·Caddy와 서버 동기화는 백엔드 레포(reket-backend #99)가 맡는다.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+# 같은 PR에 새 커밋이 오면 이전 실행을 취소한다. dev·main push 실행은 취소하지 않아 어느 머지가 깨뜨렸는지 남긴다
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check (lint, format, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # npm run lint는 --fix로 고치며 통과하므로, CI에서는 고치지 않고 검사만 한다.
+      - name: Lint (oxlint)
+        run: npx oxlint .
+
+      - name: Lint (eslint)
+        run: npx eslint .
+
+      - name: Format (prettier)
+        run: npx prettier --check --experimental-cli src/
+
+      - name: Build
+        run: npm run build
+
+  image:
+    name: image (GHCR push)
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ghcr.io/${{ github.repository }}:${{ github.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 커밋 SHA 태그로 배포·롤백하고, dev·latest 태그는 브랜치의 최신 이미지를 가리킨다.
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha,format=long,prefix=
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      # 운영 서버(Lightsail)가 x86이라 linux/amd64로 빌드한다.
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # GitHub에 AWS 키·SSH 키를 저장하지 않는다.
+  # OIDC로 배포용 IAM 역할을 맡고(신뢰 정책: 이 레포의 dev·main만), Lightsail이 발급한 임시 SSH 키로 접속한다.
+  # 필요한 레포 Variables: AWS_DEPLOY_ROLE_ARN, AWS_REGION, LIGHTSAIL_INSTANCE
+  deploy:
+    name: deploy (Lightsail)
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # 배포는 겹치지 않게 차례로 실행하고, 진행 중인 배포를 취소하지 않는다.
+    concurrency:
+      group: deploy-frontend
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE: ${{ needs.image.outputs.image }}
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # 몇 분 동안만 유효한 키와 인증서를 받는다. 키 내용은 로그에 출력하지 않는다.
+      - name: Get temporary SSH key
+        env:
+          INSTANCE: ${{ vars.LIGHTSAIL_INSTANCE }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/ssh"
+          mkdir -p "$dir" && chmod 700 "$dir"
+          aws lightsail get-instance-access-details --instance-name "$INSTANCE" --protocol ssh --output json > "$dir/access.json"
+          jq -r '.accessDetails.privateKey' "$dir/access.json" > "$dir/id"
+          jq -r '.accessDetails.certKey' "$dir/access.json" > "$dir/id-cert.pub"
+          chmod 600 "$dir/id"
+          host=$(jq -r '.accessDetails.ipAddress' "$dir/access.json")
+          user=$(jq -r '.accessDetails.username' "$dir/access.json")
+          # Lightsail이 알려준 서버 호스트 키로 접속 대상을 검증한다. 없으면 첫 접속 키를 믿는다.
+          jq -r --arg h "$host" '.accessDetails.hostKeys[]? | "\($h) \(.algorithm) \(.publicKey)"' "$dir/access.json" > "$dir/known_hosts"
+          rm "$dir/access.json"
+          strict=yes
+          if [ ! -s "$dir/known_hosts" ]; then
+            echo "::warning::Lightsail 호스트 키가 없어 첫 접속 키를 믿고 진행합니다."
+            strict=accept-new
+          fi
+          {
+            echo "SSH_DIR=$dir"
+            echo "SSH_TARGET=$user@$host"
+            echo "SSH_STRICT=$strict"
+          } >> "$GITHUB_ENV"
+
+      # 서버 .env의 WEB_IMAGE를 이번 SHA로 바꾸고 web·caddy만 갱신한다.
+      - name: Deploy
+        run: |
+          set -euo pipefail
+          ssh_opts=(
+            -i "$SSH_DIR/id"
+            -o CertificateFile="$SSH_DIR/id-cert.pub"
+            -o IdentitiesOnly=yes
+            -o UserKnownHostsFile="$SSH_DIR/known_hosts"
+            -o StrictHostKeyChecking="$SSH_STRICT"
+            -o ConnectTimeout=15
+          )
+          # IMAGE는 러너에서 펼쳐 서버로 넘긴다(의도한 동작).
+          # shellcheck disable=SC2029
+          ssh "${ssh_opts[@]}" "$SSH_TARGET" "IMAGE='$IMAGE' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd ~/reket
+          # 백엔드 배포와 겹치면 차례로 실행한다.
+          exec 9> .deploy.lock
+          flock 9
+          if [ ! -f .env ]; then
+            echo "~/reket/.env가 없습니다. 운영 환경변수를 먼저 만들어 주세요." >&2
+            exit 1
+          fi
+          if [ ! -f docker-compose-prod.yml ]; then
+            echo "~/reket/docker-compose-prod.yml이 없습니다. 백엔드 배포(reket-backend)를 먼저 실행해 주세요." >&2
+            exit 1
+          fi
+          if grep -q '^WEB_IMAGE=' .env; then
+            sed -i "s|^WEB_IMAGE=.*|WEB_IMAGE=${IMAGE}|" .env
+          else
+            echo "WEB_IMAGE=${IMAGE}" >> .env
+          fi
+          compose="docker compose -f docker-compose-prod.yml"
+          $compose pull web
+          $compose up -d web caddy
+          # 롤백용으로 최근 7일 이미지는 남기고 그보다 오래된 미사용 이미지를 지운다.
+          docker image prune -af --filter "until=168h" > /dev/null
+          $compose ps
+          REMOTE
