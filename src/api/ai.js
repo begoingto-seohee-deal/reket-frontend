@@ -15,3 +15,13 @@ export function generateEventDescription(payload) {
     .post('/api/v1/ai/event-descriptions', payload, { timeout: AI_TIMEOUT_MS })
     .then((response) => response.data.data)
 }
+
+// 이벤트의 판매 데이터를 근거로 질문에 답한다. 이벤트를 가진 판매자만 쓸 수 있고, 횟수는 소개글과 함께 센다.
+// 요청: { question(200자 이하) }, 응답 data: { analysis }
+// 에러: 400 INVALID_INPUT, 403 STORE_ACCESS_DENIED, 404 EVENT_NOT_FOUND, 429 AI_DAILY_LIMIT_EXCEEDED,
+//   502 AI_GENERATION_FAILED, 503 AI_NOT_CONFIGURED
+export function analyzeEventSales(eventId, question) {
+  return client
+    .post(`/api/v1/events/${eventId}/ai/analysis`, { question }, { timeout: AI_TIMEOUT_MS })
+    .then((response) => response.data.data)
+}
