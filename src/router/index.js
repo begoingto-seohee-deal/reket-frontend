@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/useAuthStore'
 
@@ -96,22 +97,55 @@ router.beforeEach((to) => {
 // 이동하려던 주소로 한 번만 새로 불러오고, 그래도 실패하면 반복하지 않도록 주소별로 기록한다.
 const CHUNK_RELOAD_KEY = 'reket:chunk-reload-path'
 
+// 브라우저마다 JS 파일 실패 문구가 다르고(Chrome·Safari·Firefox 순), CSS 실패는 Vite가 따로 알린다.
+const CHUNK_LOAD_ERROR_PATTERN =
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i
+
+// 다시 불러와도 화면 파일을 받지 못하면 App.vue가 빈 화면 대신 안내를 보여준다.
+export const viewLoadFailed = ref(false)
+
 function isChunkLoadError(error) {
-  return /Failed to fetch dynamically imported module|Importing a module script failed/i.test(
-    error?.message ?? '',
-  )
+  return CHUNK_LOAD_ERROR_PATTERN.test(error?.message ?? '')
+}
+
+// 사이트 데이터가 차단된 브라우저에서는 sessionStorage 접근이 예외를 던지므로 이동 자체가 깨지지 않게 감싼다.
+function readReloadedPath() {
+  try {
+    return sessionStorage.getItem(CHUNK_RELOAD_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeReloadedPath(path) {
+  try {
+    if (path === null) sessionStorage.removeItem(CHUNK_RELOAD_KEY)
+    else sessionStorage.setItem(CHUNK_RELOAD_KEY, path)
+    return true
+  } catch {
+    return false
+  }
 }
 
 router.onError((error, to) => {
-  if (!isChunkLoadError(error)) return
-  if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === to.fullPath) return
+  // onError 리스너가 있으면 Vue Router가 기본 console.error를 생략하므로 다른 오류는 직접 남긴다.
+  if (!isChunkLoadError(error)) {
+    console.error(error)
+    return
+  }
 
-  sessionStorage.setItem(CHUNK_RELOAD_KEY, to.fullPath)
+  // 기록을 남길 수 없으면 무한 새로고침을 막기 위해 다시 불러오지 않는다.
+  if (readReloadedPath() === to.fullPath || !writeReloadedPath(to.fullPath)) {
+    viewLoadFailed.value = true
+    return
+  }
   window.location.assign(to.fullPath)
 })
 
-router.afterEach(() => {
-  sessionStorage.removeItem(CHUNK_RELOAD_KEY)
+router.afterEach((to, from, failure) => {
+  if (failure) return
+  viewLoadFailed.value = false
+  writeReloadedPath(null)
 })
 
 export default router
