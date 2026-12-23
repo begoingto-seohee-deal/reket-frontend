@@ -17,8 +17,11 @@ const BADGE_MAX_COUNT = 99
 const router = useRouter()
 const notificationStore = useNotificationStore()
 
-// 처음 한 번만 서버에 묻고, 이후에는 스토어 값(읽음 응답으로 줄어듦)을 쓴다.
-onMounted(notificationStore.loadUnreadCount)
+// 개수는 처음 한 번만 서버에 묻고, 실시간 알림 구독은 로그인한 동안 하나만 유지한다. (스토어가 중복을 막는다)
+onMounted(() => {
+  notificationStore.loadUnreadCount()
+  notificationStore.startStream()
+})
 
 const badgeText = computed(() => {
   const count = notificationStore.unreadCount
@@ -64,9 +67,19 @@ async function fetchNotifications({ reset }) {
   }
 }
 
+watch(
+  () => notificationStore.streamedNotifications,
+  (streamed) => {
+    if (!isOpen.value) return
+    const loadedIds = new Set(notifications.value.map((item) => item.notificationId))
+    const newItems = streamed.filter((item) => !loadedIds.has(item.notificationId))
+    if (newItems.length) notifications.value = [...newItems, ...notifications.value]
+  },
+)
+
 const hasUnread = computed(() => notifications.value.some((item) => !item.read))
 
-// 열 때마다 최신 알림을 다시 불러온다. 실시간 알림(SSE)은 백엔드 #69 머지 후 연결한다.
+// 열 때마다 최신 알림을 다시 불러온다. 열려 있는 동안 실시간으로 온 알림은 맨 위에 넣는다.
 function open() {
   isOpen.value = true
   actionErrorMessage.value = ''
