@@ -39,9 +39,8 @@ const isMissing = ref(false)
 const loadErrorMessage = ref('')
 const noticeMessage = ref('')
 const actionErrorMessage = ref('')
-// 상품 목록을 마지막으로 받은 시각과 새로고침 진행 여부. 판매 현황 영역에서 보여준다.
-const productsCheckedAt = ref(null)
-const isRefreshingProducts = ref(false)
+// 판매 현황은 재고·주문을 직접 불러온다. 상품을 바꾼 뒤에는 함께 다시 불러오게 한다.
+const salesStatus = ref(null)
 
 const eventId = computed(() => {
   const value = Number(route.params.eventId)
@@ -66,7 +65,6 @@ async function loadEvent() {
     if (store.value) {
       event.value = detail
       products.value = await getEventProducts(eventId.value)
-      productsCheckedAt.value = new Date()
     }
   } catch (error) {
     if (getApiErrorCode(error) === 'EVENT_NOT_FOUND') isMissing.value = true
@@ -78,18 +76,26 @@ async function loadEvent() {
 
 const RELOAD_ERROR_PREFIX = '상품 목록을 다시 불러오지 못했어요.'
 
+// 새로고침과 상품 변경이 겹쳐도 마지막 요청의 응답만 반영한다.
+let latestProductsRequestId = 0
+
 async function reloadProducts() {
-  isRefreshingProducts.value = true
+  const requestId = ++latestProductsRequestId
   try {
-    products.value = await getEventProducts(eventId.value)
-    productsCheckedAt.value = new Date()
+    const result = await getEventProducts(eventId.value)
+    if (requestId !== latestProductsRequestId) return
+    products.value = result
     // 다시 불러오기에 성공하면 앞선 불러오기 실패 안내만 지운다. 등록·수정 실패 같은 다른 안내는 그대로 둔다.
     if (actionErrorMessage.value.startsWith(RELOAD_ERROR_PREFIX)) actionErrorMessage.value = ''
   } catch (error) {
+    if (requestId !== latestProductsRequestId) return
     actionErrorMessage.value = `${RELOAD_ERROR_PREFIX} ${getApiErrorMessage(error)}`
-  } finally {
-    isRefreshingProducts.value = false
   }
+}
+
+function reloadAfterProductChange() {
+  salesStatus.value?.refresh()
+  return reloadProducts()
 }
 
 watch(eventId, loadEvent, { immediate: true })
@@ -116,7 +122,7 @@ const scheduleRows = computed(() =>
 
 function showActionError(error) {
   actionErrorMessage.value = getApiErrorMessage(error)
-  if (PRODUCT_STALE_ERROR_CODES.includes(getApiErrorCode(error))) reloadProducts()
+  if (PRODUCT_STALE_ERROR_CODES.includes(getApiErrorCode(error))) reloadAfterProductChange()
 }
 
 // 상품 등록·수정 모달. 상태 변경 요청이라 실패해도 자동으로 다시 보내지 않는다.
@@ -186,10 +192,10 @@ async function handleProductSubmit(values) {
     noticeMessage.value = product
       ? `'${values.name}' 상품을 수정했어요.`
       : `'${values.name}' 상품을 등록했어요.`
-    await reloadProducts()
+    await reloadAfterProductChange()
   } catch (error) {
     productFormError.value = getApiErrorMessage(error)
-    if (PRODUCT_STALE_ERROR_CODES.includes(getApiErrorCode(error))) reloadProducts()
+    if (PRODUCT_STALE_ERROR_CODES.includes(getApiErrorCode(error))) reloadAfterProductChange()
   } finally {
     isSavingProduct.value = false
   }
@@ -208,7 +214,7 @@ async function handleProductDelete(product) {
   try {
     await deleteProduct(product.productId)
     noticeMessage.value = `'${product.name}' 상품을 삭제했어요.`
-    await reloadProducts()
+    await reloadAfterProductChange()
   } catch (error) {
     showActionError(error)
   } finally {
@@ -316,9 +322,8 @@ async function handleEventDelete() {
 
         <SellerSalesStatus
           class="card"
-          :products="products"
-          :checked-at="productsCheckedAt"
-          :refreshing="isRefreshingProducts"
+          ref="salesStatus"
+          :event-id="eventId"
           @refresh="reloadProducts"
         />
 
@@ -526,12 +531,6 @@ async function handleEventDelete() {
   opacity: 0.55;
 }
 
-.card-heading {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
 .schedule {
   display: grid;
   gap: var(--space-1);
@@ -665,5 +664,12 @@ dd {
 
 .delete-icon {
   color: var(--color-red);
+}
+
+/* 좁은 화면에서는 카드 여백을 줄여 내용 폭을 확보한다. (마이페이지 패널과 같은 기준) */
+@media (max-width: 640px) {
+  .card {
+    padding: var(--space-6) var(--space-5);
+  }
 }
 </style>

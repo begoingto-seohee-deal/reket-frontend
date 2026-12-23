@@ -48,3 +48,16 @@ export function confirmOrder(orderId) {
 export function cancelOrder(orderId) {
   return client.post(`/api/v1/orders/${orderId}/cancel`).then((response) => response.data.data)
 }
+
+// 판매자용 이벤트 주문 목록. 상점 소유자만 조회하고 구매자 정보는 없다. 최신순 (백엔드 #93)
+// status: RESERVED·CONFIRMED·CANCELLED·EXPIRED, 없으면 전체. page 1부터, size 1~100
+// 응답 data: { content: SellerOrder[], page, size, totalElements, totalPages, hasNext }
+// SellerOrder: { orderId, orderType, status, totalPrice, reservedAt, expiresAt, confirmedAt, cancelledAt,
+//   items: [{ orderItemId, productId, productName, unitPrice, quantity }] }
+// 대기 배정 주문의 reservedAt은 배정받은 시각. 만료 시각이 지난 RESERVED는 EXPIRED로 온다.
+// 에러: 400 INVALID_INPUT, 403 STORE_ACCESS_DENIED, 404 EVENT_NOT_FOUND
+export function getEventOrders(eventId, { status, page, size } = {}) {
+  return client
+    .get(`/api/v1/events/${eventId}/orders`, { params: { status, page, size } })
+    .then((response) => response.data.data)
+}
