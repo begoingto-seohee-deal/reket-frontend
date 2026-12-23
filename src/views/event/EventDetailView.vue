@@ -6,15 +6,18 @@ import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QuantityStepper from '@/components/common/QuantityStepper.vue'
 import EventThumbnail from '@/components/event/EventThumbnail.vue'
+import AdmissionQueueDialog from '@/components/admission/AdmissionQueueDialog.vue'
 import WaitlistApplyDialog from '@/components/waitlist/WaitlistApplyDialog.vue'
 import { getEvent, getEventProducts } from '@/api/event'
 import { createOrder } from '@/api/order'
 import { getMyQuotas } from '@/api/quota'
 import { getStore } from '@/api/store'
+import { useAdmissionQueue } from '@/composables/useAdmissionQueue'
 import { useCountdown } from '@/composables/useCountdown'
 import { parseServerDateTime, useServerClock } from '@/composables/useServerClock'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { formatEventDateTime, formatPrice, formatRemainingTime } from '@/utils/format'
+import { ADMISSION_STATUS } from '@/utils/admissionStatus'
 import { getApiErrorCode, getApiErrorMessage, isNetworkError } from '@/utils/apiError'
 import { createIdempotencyKeyTracker } from '@/utils/idempotencyKey'
 import { UNRESERVED_REASON_LABEL } from '@/utils/orderStatus'
@@ -149,14 +152,70 @@ function describeOrderError(error) {
   }
   const code = getApiErrorCode(error)
   if (code === 'EVENT_NOT_ON_SALE') return '지금은 판매 기간이 아니에요.'
+  if (code === 'ADMISSION_REQUIRED') {
+    // 응답을 못 받은 주문을 같은 키로 다시 보냈다면 첫 주문이 이미 만들어졌을 수 있다. (백엔드 #113)
+    return lastOrderResponseLost
+      ? '입장 시간이 지났어요. 앞서 결과를 받지 못한 주문이 만들어졌을 수 있으니 내 주문을 먼저 확인해 주세요. 다시 구매하려면 구매하기를 눌러 줄을 서 주세요.'
+      : '입장 시간이 지났어요. 구매하기를 다시 누르면 줄을 서요.'
+  }
   if (code === 'IDEMPOTENCY_KEY_CONFLICT') {
     return '앞서 보낸 주문 요청을 처리하고 있어요. 잠시 후 다시 눌러 주세요.'
   }
   return getApiErrorMessage(error)
 }
 
+// 접속 대기열(WBS 6.27): 입장한 사용자만 주문할 수 있다. 판매 시작 직후처럼 사람이 많으면 순서를 기다린다.
+const admission = useAdmissionQueue(computed(() => event.value?.eventId))
+const {
+  aheadCount: queueAheadCount,
+  waitingCount: queueWaitingCount,
+  admittedRemainingParts,
+  isWaiting: isQueueWaiting,
+  isAdmitted,
+  isLeaving: isLeavingQueue,
+  pollErrorMessage: queuePollErrorMessage,
+  wasDropped: wasDroppedFromQueue,
+  wasAdmissionExpired,
+} = admission
+// 직전 주문 요청이 네트워크 오류로 응답을 못 받았는지. 그 키로 다시 보낼 때 안내를 달리한다.
+let lastOrderResponseLost = false
+
+// 새로고침하거나 다시 들어와도 서버의 대기·입장 상태로 이어간다. 줄에 없으면 아무것도 하지 않는다.
+watch(
+  [() => event.value?.eventId, () => authStore.isLoggedIn, isOnSale],
+  ([eventId, isLoggedIn, onSale]) => {
+    if (eventId && isLoggedIn && onSale) admission.refreshStatus()
+    else admission.reset()
+  },
+)
+
+// 줄 서기는 아직 주문을 보내기 전 단계라 주문 실패 문구와 따로 안내한다. (PR #62 리뷰)
+function describeQueueError(error) {
+  if (isNetworkError(error)) {
+    return '대기열에 들어가지 못했어요. 네트워크 연결을 확인한 뒤 구매하기를 다시 눌러 주세요.'
+  }
+  if (getApiErrorCode(error) === 'ADMISSION_NOT_ON_SALE') return '지금은 판매 기간이 아니에요.'
+  return getApiErrorMessage(error)
+}
+
+// 대기 후 입장하면 자동으로 주문하지 않는다. 그사이 재고·선택이 바뀌었을 수 있어 사용자가 다시 누르게 한다.
 async function submitOrder() {
   if (ordering.value || !selectedItems.value.length) return
+  if (!isAdmitted.value) {
+    ordering.value = true
+    orderErrorMessage.value = ''
+    unreservedResult.value = null
+    try {
+      const admissionStatus = await admission.enter()
+      // 대기(WAITING)면 대기열 창이 열리고, 입장하면 창이 닫힌다.
+      if (admissionStatus !== ADMISSION_STATUS.ADMITTED) return
+    } catch (error) {
+      orderErrorMessage.value = describeQueueError(error)
+      return
+    } finally {
+      ordering.value = false
+    }
+  }
   const eventId = event.value.eventId
   const items = selectedItems.value
   const productNames = Object.fromEntries(
@@ -169,6 +228,7 @@ async function submitOrder() {
   unreservedResult.value = null
   try {
     const result = await createOrder(eventId, items, idempotencyKey)
+    lastOrderResponseLost = false
     orderKeyTracker.release()
     const summary = summarizeReservation(items, result.items, productNames)
     if (result.orderId == null) {
@@ -184,6 +244,9 @@ async function submitOrder() {
     })
   } catch (error) {
     orderErrorMessage.value = describeOrderError(error)
+    lastOrderResponseLost = isNetworkError(error)
+    // 입장이 끝났거나 없으면 서버가 403으로 막는다. 다음 구매하기에서 다시 줄을 선다.
+    if (getApiErrorCode(error) === 'ADMISSION_REQUIRED') admission.markNotAdmitted()
     // 응답을 받은 실패는 재고·한도·판매 상태가 바뀌었을 수 있어 다시 조회한다.
     if (!isNetworkError(error)) {
       loadDetail()
@@ -416,8 +479,22 @@ watch(isFinished, (finished) => {
         <template v-else>
           <p class="text-description">
             구매하기를 누르면 확보할 수 있는 수량만 10분 동안 잡아 둬요. 그 안에 구매를 확정해
-            주세요.
+            주세요. 사람이 많으면 대기열에서 차례를 기다린 뒤 구매할 수 있어요.
           </p>
+          <!-- 알림(status)은 입장한 순간 한 번만 읽히게 고정 문구로 두고, 매초 바뀌는 남은 시간은 알림 밖에 둔다. -->
+          <template v-if="isAdmitted">
+            <BaseAlert tone="success">입장했어요. 남은 시간 안에 구매하기를 눌러 주세요.</BaseAlert>
+            <p class="admission-timer">
+              남은 입장 시간
+              <strong>{{ formatRemainingTime(admittedRemainingParts) }}</strong>
+            </p>
+          </template>
+          <BaseAlert v-else-if="wasAdmissionExpired" tone="info">
+            입장 시간이 지났어요. 구매하기를 다시 누르면 줄을 서요.
+          </BaseAlert>
+          <BaseAlert v-else-if="wasDroppedFromQueue" tone="info">
+            기다리는 동안 대기열에서 빠졌어요. 구매하기를 다시 누르면 줄을 서요.
+          </BaseAlert>
           <BaseAlert v-if="orderErrorMessage" tone="error">{{ orderErrorMessage }}</BaseAlert>
           <div v-if="unreservedResult" class="unreserved">
             <BaseAlert tone="error">선택한 상품을 하나도 확보하지 못했어요.</BaseAlert>
@@ -447,6 +524,15 @@ watch(isFinished, (finished) => {
           </div>
         </template>
       </section>
+
+      <AdmissionQueueDialog
+        :open="isQueueWaiting"
+        :ahead-count="queueAheadCount"
+        :waiting-count="queueWaitingCount"
+        :error-message="queuePollErrorMessage"
+        :leaving="isLeavingQueue"
+        @leave="admission.leave()"
+      />
 
       <WaitlistApplyDialog
         :open="Boolean(waitlistTarget)"
@@ -593,6 +679,15 @@ h2 {
 }
 .order-panel h2 {
   margin-bottom: 0;
+}
+.admission-timer {
+  font: var(--font-meta);
+  color: var(--color-navy-soft);
+}
+.admission-timer strong {
+  font: var(--font-value);
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
 }
 .waitlist-button {
   height: var(--control-height-compact);
