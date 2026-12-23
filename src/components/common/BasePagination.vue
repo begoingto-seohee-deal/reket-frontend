@@ -62,13 +62,15 @@ function goTo(targetPage) {
 <style scoped>
 .pagination {
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 8px;
 }
 
+/* 좁은 화면에서는 버튼 폭이 줄어든다. 높이도 같이 줄여 정사각형을 유지한다. */
 button {
   width: 48px;
-  height: 48px;
+  aspect-ratio: 1;
   border-radius: 16px;
   background: var(--color-white);
   font: var(--font-action-small);
@@ -87,5 +89,11 @@ button:disabled {
 
 button.active {
   background: var(--color-red);
+}
+
+@media (max-width: 640px) {
+  .pagination {
+    gap: var(--space-1);
+  }
 }
 </style>
