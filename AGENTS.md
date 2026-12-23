@@ -192,6 +192,7 @@
 | 카드·목록 항목 제목      | `.card-title`                                                                                          |
 | 설명 문장                | `.text-description`                                                                                    |
 | 본문 링크                | `.text-link`                                                                                           |
+| 안내 팁(실패 아님)       | `.info-tip` + `.info-tip-mark`(핑크 느낌표). 실패·오류는 `BaseAlert`·입력칸 `error`를 쓴다             |
 | 라벨·메타·값·버튼·메뉴   | `font: var(--font-label)`, `--font-meta`, `--font-value`, `--font-action(-small)`, `--font-navigation` |
 | 큰 숫자 (수량 스테퍼 등) | `font: var(--font-number-large)`                                                                       |
 

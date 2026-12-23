@@ -267,10 +267,10 @@ onMounted(loadStores)
                   </p>
                 </div>
                 <RouterLink
-                  :to="{ name: 'event-detail', params: { eventId: event.eventId } }"
+                  :to="{ name: 'seller-event-detail', params: { eventId: event.eventId } }"
                   class="secondary-link small"
                 >
-                  이벤트 보기
+                  상품·일정 관리
                   <ChevronRight :size="16" aria-hidden="true" />
                 </RouterLink>
               </li>
