@@ -200,7 +200,7 @@ watch(storeId, loadStore, { immediate: true })
           <span class="event-icon"><CalendarDays :size="22" aria-hidden="true" /></span>
           <div class="event-text">
             <h2 id="event-link-title" class="card-title">
-              판매 이벤트<template v-if="eventCount !== null"> {{ eventCount }}개</template>
+              판매 이벤트{{ eventCount === null ? '' : ` ${eventCount}개` }}
             </h2>
             <span class="meta">이벤트 등록과 목록은 이벤트 관리에서 해요</span>
           </div>
