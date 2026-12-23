@@ -240,6 +240,18 @@ function closeCancelDialog() {
             <strong class="reason">
               {{ UNRESERVED_REASON_LABEL[item.unreservedReason] ?? '확보하지 못함' }}
             </strong>
+            <!-- 재고 부족으로 못 산 상품은 이벤트 상세에서 대기 신청 모달을 열어 이어서 신청할 수 있다. (WBS 6.16) -->
+            <RouterLink
+              v-if="item.unreservedReason === 'SOLD_OUT'"
+              :to="{
+                name: 'event-detail',
+                params: { eventId: order.eventId },
+                query: { waitlist: item.productId },
+              }"
+              class="text-link"
+            >
+              대기 신청하기
+            </RouterLink>
           </li>
         </ul>
       </section>
