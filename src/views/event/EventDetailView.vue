@@ -471,16 +471,18 @@ watch(isFinished, (finished) => {
 }
 .hero {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) 2fr;
+  grid-template-columns: minmax(180px, 300px) minmax(0, 1fr);
   gap: 32px;
   align-items: center;
   background: var(--color-sky);
   padding: clamp(20px, 4vw, 44px);
   border-radius: var(--radius-chunky);
 }
+/* 기본 썸네일 색이 히어로 배경(하늘색)과 같을 수 있어 흰 테두리로 영역을 구분한다. */
 .cover {
   width: 100%;
   aspect-ratio: 4 / 3;
+  box-shadow: 0 0 0 4px var(--color-white);
 }
 .summary,
 .product-info {
