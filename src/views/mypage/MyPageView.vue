@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import MyAllocationSection from '@/components/mypage/MyAllocationSection.vue'
@@ -9,10 +9,13 @@ import MyWaitlistSection from '@/components/mypage/MyWaitlistSection.vue'
 import WithdrawDialog from '@/components/mypage/WithdrawDialog.vue'
 import chachaPink from '@/assets/images/chacha-pink.png'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { useNotificationStore } from '@/stores/useNotificationStore'
 
 const route = useRoute()
 const authStore = useAuthStore()
+const notificationStore = useNotificationStore()
 const orderSection = ref(null)
+const allocationSection = ref(null)
 const waitlistSection = ref(null)
 const isWithdrawOpen = ref(false)
 
@@ -21,6 +24,18 @@ function refreshAfterAllocationChange() {
   orderSection.value?.refresh()
   waitlistSection.value?.refresh()
 }
+
+// 보던 중 실시간으로 배정 알림이 오면 새 배정이 생기고 그 대기의 남은 수량이 줄었으므로 두 목록을 다시 불러온다. (#66)
+// 배정 알림은 allocationId가 있다. 같은 알림의 재전송은 알림 스토어가 걸러 새 알림일 때만 맨 앞이 바뀐다.
+watch(
+  () => notificationStore.streamedNotifications[0]?.notificationId,
+  (notificationId) => {
+    if (notificationId == null) return
+    if (notificationStore.streamedNotifications[0].allocationId == null) return
+    allocationSection.value?.refresh()
+    waitlistSection.value?.refresh()
+  },
+)
 </script>
 
 <template>
@@ -41,7 +56,7 @@ function refreshAfterAllocationChange() {
     <template v-else>
       <MyInfoSection />
       <MyOrderSection ref="orderSection" />
-      <MyAllocationSection @changed="refreshAfterAllocationChange" />
+      <MyAllocationSection ref="allocationSection" @changed="refreshAfterAllocationChange" />
       <MyWaitlistSection ref="waitlistSection" />
       <div class="account-actions">
         <button type="button" class="withdraw-button" @click="isWithdrawOpen = true">

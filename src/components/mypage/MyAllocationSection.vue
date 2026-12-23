@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { Clock, RefreshCw } from 'lucide-vue-next'
 import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -123,18 +123,64 @@ function isPastDeadline(allocation) {
   return isReserved(allocation) && remainingMs(allocation) === 0
 }
 
-// 화면을 연 채 확정 기한이 지나면 서버의 만료 처리를 반영하도록 한 번 다시 조회한다.
-// 만료 스케줄러가 아직 돌지 않았으면 RESERVED로 남을 수 있어, 같은 배정은 다시 조회하지 않는다.
-const refetchedExpiredIds = new Set()
+// 화면을 연 채 확정 기한이 지나면 서버의 만료 처리를 반영하도록 다시 조회한다.
+// 서버 만료 스케줄러(1분 주기)보다 먼저 조회하면 아직 RESERVED로 오므로, 기한이 지난 배정이 남아 있는 동안
+// 정해진 간격으로 몇 번 더 조회한다. 횟수를 다 쓰면 자동 조회를 멈추고 "상태 다시 확인"으로 직접 조회하게 한다. (#66)
+// 만료 여부는 계속 서버 응답을 따르고, 화면은 다시 조회하는 시점만 정한다.
+const EXPIRY_RECHECK_DELAY_MS = 15 * MS_PER_SECOND
+// 15초 × 6번 = 약 90초. 만료 스케줄러 주기(1분)보다 길게 기다린다.
+const EXPIRY_RECHECK_MAX_COUNT = 6
+const expiryRecheckCounts = reactive(new Map()) // allocationId → 다시 조회한 횟수
+let expiryRecheckTimer = null
+
+const pastDeadlineIds = computed(() =>
+  allocations.value.filter(isPastDeadline).map((allocation) => allocation.allocationId),
+)
+
 watch(
-  () => allocations.value.filter(isPastDeadline).map((allocation) => allocation.allocationId),
-  (expiredIds) => {
-    const newIds = expiredIds.filter((id) => !refetchedExpiredIds.has(id))
-    if (!newIds.length) return
-    newIds.forEach((id) => refetchedExpiredIds.add(id))
-    fetchAllocations()
+  // 남은 시간은 매초 다시 계산되므로 배열 대신 ID 문자열로 비교해 실제로 바뀔 때만 반응한다.
+  [() => pastDeadlineIds.value.join(','), isLoading],
+  ([, loading], [, wasLoading]) => {
+    if (loading || expiryRecheckTimer) return
+    const targets = pastDeadlineIds.value.filter(
+      (id) => (expiryRecheckCounts.get(id) ?? 0) < EXPIRY_RECHECK_MAX_COUNT,
+    )
+    if (!targets.length) return
+    // 보던 중 기한이 지난 순간에만 바로 조회한다. 조회가 막 끝난 직후(처음부터 기한이 지난 배정을 연 경우,
+    // 다시 조회했는데 아직 RESERVED인 경우)에는 같은 조회를 곧바로 또 보내지 않고 잠시 뒤 조회한다.
+    const justExpiredWhileViewing =
+      !wasLoading && targets.some((id) => !expiryRecheckCounts.has(id))
+    targets.forEach((id) => expiryRecheckCounts.set(id, (expiryRecheckCounts.get(id) ?? 0) + 1))
+    expiryRecheckTimer = setTimeout(
+      () => {
+        expiryRecheckTimer = null
+        recheckExpiredAllocations(targets)
+      },
+      justExpiredWhileViewing ? 0 : EXPIRY_RECHECK_DELAY_MS,
+    )
   },
 )
+
+// 서버가 만료 처리해 목록에서 빠졌으면 같은 상품의 남은 대기도 취소됐으므로(POL-ALC-015)
+// 확정·거절할 때처럼 마이페이지가 대기·주문 목록을 함께 다시 불러오게 한다.
+async function recheckExpiredAllocations(allocationIds) {
+  await fetchAllocations()
+  const reservedIds = new Set(allocations.value.map((allocation) => allocation.allocationId))
+  if (allocationIds.some((id) => !reservedIds.has(id))) emit('changed')
+}
+
+function isExpiryCheckStalled(allocation) {
+  return (
+    isPastDeadline(allocation) &&
+    (expiryRecheckCounts.get(allocation.allocationId) ?? 0) >= EXPIRY_RECHECK_MAX_COUNT &&
+    !isLoading.value
+  )
+}
+
+onBeforeUnmount(() => clearTimeout(expiryRecheckTimer))
+
+// 마이페이지가 실시간 배정 알림을 받으면 목록을 다시 불러온다.
+defineExpose({ refresh: fetchAllocations })
 
 // 구매 확정·거절 공통 처리. 상태 변경 요청은 자동으로 다시 보내지 않는다.
 const actionTarget = ref(null)
@@ -317,7 +363,17 @@ function resolvedText(allocation) {
               <template v-if="resolvedText(allocation)"> · {{ resolvedText(allocation) }}</template>
             </p>
           </div>
-          <div v-if="isReserved(allocation)" class="item-actions">
+          <div v-if="isExpiryCheckStalled(allocation)" class="item-actions">
+            <BaseButton
+              variant="secondary"
+              class="small secondary"
+              @click="recheckExpiredAllocations([allocation.allocationId])"
+            >
+              <RefreshCw :size="16" aria-hidden="true" />
+              상태 다시 확인
+            </BaseButton>
+          </div>
+          <div v-else-if="isReserved(allocation)" class="item-actions">
             <BaseButton
               class="small"
               :disabled="isPastDeadline(allocation)"
