@@ -3,9 +3,12 @@ import { defineStore } from 'pinia'
 import { getUnreadNotificationCount } from '@/api/notification'
 import { NotificationStreamAuthError, openNotificationStream } from '@/api/notificationStream'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { getAccessToken } from '@/utils/tokenStorage'
 
 // 실시간으로 받은 알림 중 화면(알림 패널)에 넘겨줄 최근 개수
 const STREAMED_NOTIFICATION_LIMIT = 50
+// 토큰 재발급이 네트워크 오류 등으로 안 됐을 때 구독을 다시 시도하기까지 기다리는 시간
+const AUTH_RETRY_DELAY_MS = 30000
 
 // 헤더 알림 배지의 안 읽은 알림 수와 실시간 알림(SSE) 연결. 화면마다 레이아웃이 다시 만들어져도
 // 다시 조회하거나 구독이 겹치지 않도록 전역에 둔다.
@@ -46,6 +49,8 @@ export const useNotificationStore = defineStore('notification', () => {
   }
 
   // 개수를 다시 받는 중이면 그 결과에 이번 알림이 들어 있을 수 있어 더하지 않는다(재연결 직후 놓친 알림 재전송 등).
+  // 서버가 개수를 센 뒤에 생긴 알림이면 1건이 빠질 수 있지만, 더하면 재전송 알림을 두 번 세게 된다.
+  // 빠진 1건은 다음 재연결·새로고침 때 서버 개수로 맞춰지므로 중복보다 누락 쪽을 택한다. (PR #41 리뷰)
   function increaseUnreadCount() {
     if (unreadCount.value === null || loadPromise) return
     unreadCount.value += 1
@@ -57,6 +62,7 @@ export const useNotificationStore = defineStore('notification', () => {
   let hasConnected = false
   // 401이면 토큰을 재발급하고 한 번만 다시 연결한다. 연결에 성공하면 다시 쓸 수 있다.
   let hasRetriedAuth = false
+  let authRetryTimerId = null
   const receivedIds = new Set()
 
   function handleStreamNotification(notification) {
@@ -97,14 +103,27 @@ export const useNotificationStore = defineStore('notification', () => {
       if (streamController !== controller) return
       streamController = null
       if (!(error instanceof NotificationStreamAuthError) || hasRetriedAuth) return
-      hasRetriedAuth = true
-      // 공통 Axios 요청을 하나 보내면 인터셉터가 Access 토큰을 재발급한다. 재발급이 실패하면 세션 만료로 로그아웃된다.
+      // 공통 Axios 요청을 하나 보내면 인터셉터가 Access 토큰을 재발급한다. 재발급이 401이면 세션 만료로 로그아웃된다.
+      const tokenBeforeReissue = getAccessToken()
       await loadUnreadCount({ force: true })
-      if (requestSession === session && authStore.isLoggedIn) startStream()
+      if (requestSession !== session || !authStore.isLoggedIn) return
+      if (getAccessToken() !== tokenBeforeReissue) {
+        // 새 토큰으로 한 번만 다시 연결한다. 그래도 401이면 멈춘다.
+        hasRetriedAuth = true
+        startStream()
+        return
+      }
+      // 네트워크 오류 등으로 재발급이 안 됐으면 기회를 쓰지 않고 잠시 뒤 다시 시도한다. 조용히 멈추지 않게 한다. (PR #41 리뷰)
+      authRetryTimerId = setTimeout(() => {
+        authRetryTimerId = null
+        if (requestSession === session) startStream()
+      }, AUTH_RETRY_DELAY_MS)
     })
   }
 
   function stopStream() {
+    clearTimeout(authRetryTimerId)
+    authRetryTimerId = null
     streamController?.abort()
     streamController = null
     lastEventId = null

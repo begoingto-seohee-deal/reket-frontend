@@ -134,6 +134,7 @@ function isInternalPath(path) {
 
 // 안 읽은 알림은 읽음 처리한 뒤 이동한다. 읽음 표시는 서버 응답으로만 바꾸고,
 // 읽음 요청이 실패해도 알림이 가리키는 화면으로는 이동한다.
+// 다른 탭·기기에서 먼저 읽은 알림이면 서버 개수에서 이미 빠져 있어, 하나 줄이지 않고 개수를 다시 받는다. (PR #41 리뷰)
 async function handleSelect(notification) {
   actionErrorMessage.value = ''
   const hasTarget = isInternalPath(notification.targetUrl)
@@ -141,7 +142,7 @@ async function handleSelect(notification) {
     try {
       const updated = await readNotification(notification.notificationId)
       replaceNotification(updated)
-      if (updated.read) notificationStore.decreaseUnreadCount(1)
+      notificationStore.loadUnreadCount({ force: true })
     } catch (error) {
       if (!hasTarget) {
         actionErrorMessage.value = getApiErrorMessage(error)
@@ -328,7 +329,7 @@ async function handleReadAll() {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  height: 32px;
+  height: var(--control-height-compact);
   padding: 0 var(--space-3);
   border-radius: 999px;
   background: var(--color-sky);
@@ -362,7 +363,7 @@ async function handleReadAll() {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: var(--color-cream);
   text-align: left;
   color: var(--color-navy);
@@ -407,7 +408,7 @@ async function handleReadAll() {
 
 .more {
   width: 100%;
-  height: 40px;
+  height: var(--control-height-compact);
   margin-top: var(--space-3);
   border-radius: 999px;
   background: var(--color-cream);
