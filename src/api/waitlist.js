@@ -2,13 +2,14 @@ import client from './client'
 
 // 품절 등으로 원하는 수량을 확보하지 못한 상품에 대기를 신청한다. 수량은 판매 가능 수량보다 많고 잔여 한도 이하여야 한다.
 // 같은 Idempotency-Key로 다시 보내면 처음 결과를 돌려준다(새 신청 201, 재요청 200).
+// 503 SERVICE_UNAVAILABLE이면 client.js가 같은 키로 최대 2회 자동 재시도한다.
 // 응답 data: WaitlistResponse
 export function applyWaitlist({ productId, quantity }, idempotencyKey) {
   return client
     .post(
       '/api/v1/waitlists',
       { productId, quantity },
-      { headers: { 'Idempotency-Key': idempotencyKey } },
+      { headers: { 'Idempotency-Key': idempotencyKey }, retryOnServiceUnavailable: true },
     )
     .then((response) => response.data.data)
 }
