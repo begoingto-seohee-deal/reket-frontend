@@ -56,17 +56,17 @@ const checkedAtText = computed(() =>
       <div class="tile">
         <dt>판매 가능 수량</dt>
         <dd class="number">{{ totalAvailableStock.toLocaleString('ko-KR') }}개</dd>
-        <p class="caption">모든 상품의 합계예요.</p>
+        <dd class="caption">모든 상품의 합계예요.</dd>
       </div>
       <div class="tile">
         <dt>품절 상품</dt>
         <dd class="number">{{ soldOutCount }}개</dd>
-        <p class="caption">전체 {{ products.length }}개 중이에요.</p>
+        <dd class="caption">전체 {{ products.length }}개 중이에요.</dd>
       </div>
       <div class="tile pending">
         <dt>주문 현황</dt>
         <dd class="number">준비 중</dd>
-        <p class="caption">판매자용 주문 조회가 생기면 여기에 보여요.</p>
+        <dd class="caption">판매자용 주문 조회가 생기면 여기에 보여요.</dd>
       </div>
     </dl>
   </section>

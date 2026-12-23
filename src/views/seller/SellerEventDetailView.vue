@@ -76,13 +76,17 @@ async function loadEvent() {
   }
 }
 
+const RELOAD_ERROR_PREFIX = '상품 목록을 다시 불러오지 못했어요.'
+
 async function reloadProducts() {
   isRefreshingProducts.value = true
   try {
     products.value = await getEventProducts(eventId.value)
     productsCheckedAt.value = new Date()
+    // 다시 불러오기에 성공하면 앞선 불러오기 실패 안내만 지운다. 등록·수정 실패 같은 다른 안내는 그대로 둔다.
+    if (actionErrorMessage.value.startsWith(RELOAD_ERROR_PREFIX)) actionErrorMessage.value = ''
   } catch (error) {
-    actionErrorMessage.value = `상품 목록을 다시 불러오지 못했어요. ${getApiErrorMessage(error)}`
+    actionErrorMessage.value = `${RELOAD_ERROR_PREFIX} ${getApiErrorMessage(error)}`
   } finally {
     isRefreshingProducts.value = false
   }
