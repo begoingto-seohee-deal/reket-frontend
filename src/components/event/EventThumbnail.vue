@@ -2,11 +2,8 @@
 import { computed } from 'vue'
 import { Package } from 'lucide-vue-next'
 import beautyPerfume from '@/assets/images/default/beauty-perfume.svg'
-import dessertBlueberryMochi from '@/assets/images/default/dessert-blueberry-mochi.svg'
 import dessertCake from '@/assets/images/default/dessert-cake.svg'
-import dessertMatchaMochi from '@/assets/images/default/dessert-matcha-mochi.svg'
 import dessertMochiSet from '@/assets/images/default/dessert-mochi-set.svg'
-import dessertStrawberryMochi from '@/assets/images/default/dessert-strawberry-mochi.svg'
 import digitalHeadphone from '@/assets/images/default/digital-headphone.svg'
 import etcGift from '@/assets/images/default/etc-gift.svg'
 import fashionHoodie from '@/assets/images/default/fashion-hoodie.svg'
@@ -34,15 +31,9 @@ const props = defineProps({
 })
 
 // 이미지가 없는 이벤트는 카테고리에 맞는 기본 그림으로 대신한다. (카테고리는 seed로만 관리, 12/14 합의)
-// 다른 종류의 상품으로 오해하지 않게 같은 카테고리의 그림 중에서만 고른다.
+// 다른 상품으로 오해하지 않게 같은 카테고리의 그림 중에서만 고르고, 한 가지 맛이 드러나는 그림은 쓰지 않는다.
 const DEFAULT_IMAGES = {
-  1: [
-    dessertMochiSet,
-    dessertCake,
-    dessertStrawberryMochi,
-    dessertBlueberryMochi,
-    dessertMatchaMochi,
-  ],
+  1: [dessertMochiSet, dessertCake],
   2: [foodTangerine],
   3: [fashionHoodie],
   4: [beautyPerfume],
@@ -51,7 +42,6 @@ const DEFAULT_IMAGES = {
   7: [hobbyPalette],
   8: [etcGift],
 }
-// 카테고리를 모르는 화면(마이페이지의 상품 등)에서는 아이콘을 보여준다.
 const BACKGROUND_COLORS = [
   'var(--color-sky)',
   'var(--color-green)',
@@ -60,6 +50,7 @@ const BACKGROUND_COLORS = [
 ]
 
 // 목록과 상세에서 같은 그림이 보이도록 무작위 대신 번호(colorSeed)로 고른다.
+// 카테고리를 모르는 화면(마이페이지의 상품 등)에서는 null이라 상자 아이콘을 보여준다.
 const displayImage = computed(() => {
   if (props.imageUrl) return props.imageUrl
   const images = DEFAULT_IMAGES[props.categoryId]
