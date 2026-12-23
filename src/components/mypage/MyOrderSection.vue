@@ -180,7 +180,7 @@ defineExpose({ refresh: fetchOrders })
 }
 
 .tab {
-  height: 40px;
+  height: var(--control-height-compact);
   padding: 0 18px;
   border-radius: 999px;
   font: var(--font-label);
@@ -251,7 +251,7 @@ defineExpose({ refresh: fetchOrders })
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  height: 40px;
+  height: var(--control-height-compact);
   padding: 0 var(--space-4);
   border-radius: 999px;
   background: var(--color-white);

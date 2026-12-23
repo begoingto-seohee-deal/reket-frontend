@@ -353,7 +353,7 @@ defineExpose({ refresh: fetchWaitlists })
 }
 
 .tab {
-  height: 40px;
+  height: var(--control-height-compact);
   padding: 0 18px;
   border-radius: 999px;
   font: var(--font-label);
@@ -464,7 +464,7 @@ defineExpose({ refresh: fetchWaitlists })
 }
 
 .small {
-  height: 40px;
+  height: var(--control-height-compact);
   padding: 0 var(--space-4);
   font: var(--font-action-small);
   background: var(--color-white);
