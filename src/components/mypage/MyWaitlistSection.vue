@@ -156,6 +156,9 @@ async function submitAction() {
     }
   }
 }
+
+// 배정을 거절·확정하면 같은 상품의 대기 상태가 바뀌어, 마이페이지가 이 목록을 다시 불러오게 한다.
+defineExpose({ refresh: fetchWaitlists })
 </script>
 
 <template>
