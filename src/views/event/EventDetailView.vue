@@ -6,6 +6,7 @@ import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QuantityStepper from '@/components/common/QuantityStepper.vue'
 import EventThumbnail from '@/components/event/EventThumbnail.vue'
+import WaitlistApplyDialog from '@/components/waitlist/WaitlistApplyDialog.vue'
 import { getEvent, getEventProducts } from '@/api/event'
 import { createOrder } from '@/api/order'
 import { getMyQuotas } from '@/api/quota'
@@ -192,6 +193,57 @@ async function submitOrder() {
   }
 }
 
+// 대기 신청: 원하는 수량이 판매 가능 수량보다 많을 때(품절 포함) 잔여 한도 안에서 신청한다. (WBS 6.16)
+// 신청 가능 여부의 최종 판단은 서버가 한다(STOCK_AVAILABLE_FOR_PURCHASE, PURCHASE_LIMIT_EXCEEDED 등).
+function remainingQuota(product) {
+  return quotas.value?.[product.productId] ?? 0
+}
+
+function canApplyWaitlist(product) {
+  return canSelect.value && remainingQuota(product) > product.availableStock
+}
+
+const waitlistTarget = ref(null)
+const waitlistNotice = ref(null) // { tone, message, applied }
+
+function openWaitlist(productId) {
+  const product = products.value.find((item) => item.productId === productId)
+  if (!product) return
+  waitlistNotice.value = null
+  waitlistTarget.value = product
+}
+
+function closeWaitlist() {
+  waitlistTarget.value = null
+}
+
+function handleWaitlistApplied(waitlist) {
+  const name = waitlistTarget.value?.name ?? '상품'
+  waitlistTarget.value = null
+  waitlistNotice.value = {
+    tone: 'success',
+    applied: true,
+    message: `${name} ${waitlist.requestedQuantity}개 대기 신청했어요. 고정 순번은 #${waitlist.queueSequence}이에요.`,
+  }
+  loadQuotas()
+}
+
+function handleWaitlistStale(message) {
+  waitlistTarget.value = null
+  waitlistNotice.value = { tone: 'error', applied: false, message }
+  loadDetail()
+  loadQuotas()
+}
+
+// 주문 확인 화면의 "대기 신청하기"는 ?waitlist=상품ID로 들어온다. 한도를 불러온 뒤 한 번만 모달을 연다.
+watch([canSelect, products, () => route.query.waitlist], ([selectable, items, productId]) => {
+  if (!selectable || !items.length || !productId) return
+  openWaitlist(Number(productId))
+  const query = { ...route.query }
+  delete query.waitlist
+  router.replace({ query })
+})
+
 watch(
   () => route.params.eventId,
   () => {
@@ -201,6 +253,8 @@ watch(
     selectedQuantities.value = {}
     unreservedResult.value = null
     orderErrorMessage.value = ''
+    waitlistTarget.value = null
+    waitlistNotice.value = null
     loadDetail()
   },
   { immediate: true },
@@ -279,6 +333,12 @@ watch(isFinished, (finished) => {
       </section>
       <section aria-labelledby="product-title">
         <h2 id="product-title" class="section-title">판매 상품</h2>
+        <BaseAlert v-if="waitlistNotice" :tone="waitlistNotice.tone" class="waitlist-notice">
+          {{ waitlistNotice.message }}
+          <RouterLink v-if="waitlistNotice.applied" to="/mypage" class="text-link">
+            마이페이지에서 순번 보기 →
+          </RouterLink>
+        </BaseAlert>
         <p v-if="!products.length" class="text-description">등록된 상품이 없어요.</p>
         <ul v-else class="products" :class="{ refreshing: loading }" :aria-busy="loading">
           <li v-for="product in products" :key="product.productId">
@@ -310,6 +370,14 @@ watch(isFinished, (finished) => {
                   compact
                   @update:model-value="setSelectedQuantity(product, $event)"
                 />
+                <BaseButton
+                  v-if="canApplyWaitlist(product)"
+                  variant="secondary"
+                  class="waitlist-button"
+                  @click="openWaitlist(product.productId)"
+                >
+                  대기 신청
+                </BaseButton>
               </template>
             </div>
           </li>
@@ -350,6 +418,14 @@ watch(isFinished, (finished) => {
               <li v-for="item in unreservedResult" :key="item.productId">
                 {{ item.productName }} {{ item.unreservedQuantity }}개 ·
                 {{ UNRESERVED_REASON_LABEL[item.unreservedReason] ?? '확보하지 못함' }}
+                <button
+                  v-if="item.unreservedReason === 'SOLD_OUT'"
+                  type="button"
+                  class="text-link"
+                  @click="openWaitlist(item.productId)"
+                >
+                  대기 신청하기
+                </button>
               </li>
             </ul>
           </div>
@@ -364,6 +440,15 @@ watch(isFinished, (finished) => {
           </div>
         </template>
       </section>
+
+      <WaitlistApplyDialog
+        :open="Boolean(waitlistTarget)"
+        :product="waitlistTarget"
+        :remaining-quantity="waitlistTarget ? remainingQuota(waitlistTarget) : 0"
+        @close="closeWaitlist"
+        @applied="handleWaitlistApplied"
+        @stale="handleWaitlistStale"
+      />
     </template>
   </DefaultLayout>
 </template>
@@ -472,6 +557,14 @@ h2 {
 }
 .order-panel h2 {
   margin-bottom: 0;
+}
+.waitlist-button {
+  height: 40px;
+  padding: 0 var(--space-4);
+  font: var(--font-action-small);
+}
+.waitlist-notice {
+  margin-bottom: var(--space-4);
 }
 .unreserved {
   display: grid;

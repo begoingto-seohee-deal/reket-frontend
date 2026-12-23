@@ -1,5 +1,18 @@
 import client from './client'
 
+// 품절 등으로 원하는 수량을 확보하지 못한 상품에 대기를 신청한다. 수량은 판매 가능 수량보다 많고 잔여 한도 이하여야 한다.
+// 같은 Idempotency-Key로 다시 보내면 처음 결과를 돌려준다(새 신청 201, 재요청 200).
+// 응답 data: WaitlistResponse
+export function applyWaitlist({ productId, quantity }, idempotencyKey) {
+  return client
+    .post(
+      '/api/v1/waitlists',
+      { productId, quantity },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    )
+    .then((response) => response.data.data)
+}
+
 // 응답 data: { content: WaitlistResponse[], page, size, totalElements, totalPages, hasNext }
 // WaitlistResponse: { waitlistId, productId, queueSequence, requestedQuantity, remainingQuantity, status, currentRank, createdAt }
 export function getMyWaitlists({ status, page, size } = {}) {
