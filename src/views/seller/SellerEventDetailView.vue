@@ -8,6 +8,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ProductFormDialog from '@/components/seller/ProductFormDialog.vue'
 import SellerBreadcrumb from '@/components/seller/SellerBreadcrumb.vue'
 import SellerImage from '@/components/seller/SellerImage.vue'
+import SellerSalesStatus from '@/components/seller/SellerSalesStatus.vue'
 import { deleteEvent, getEvent, getEventProducts } from '@/api/event'
 import { createProduct, deleteProduct, getProduct, updateProduct } from '@/api/product'
 import { getMyStores } from '@/api/store'
@@ -38,6 +39,9 @@ const isMissing = ref(false)
 const loadErrorMessage = ref('')
 const noticeMessage = ref('')
 const actionErrorMessage = ref('')
+// 상품 목록을 마지막으로 받은 시각과 새로고침 진행 여부. 판매 현황 영역에서 보여준다.
+const productsCheckedAt = ref(null)
+const isRefreshingProducts = ref(false)
 
 const eventId = computed(() => {
   const value = Number(route.params.eventId)
@@ -62,6 +66,7 @@ async function loadEvent() {
     if (store.value) {
       event.value = detail
       products.value = await getEventProducts(eventId.value)
+      productsCheckedAt.value = new Date()
     }
   } catch (error) {
     if (getApiErrorCode(error) === 'EVENT_NOT_FOUND') isMissing.value = true
@@ -72,10 +77,14 @@ async function loadEvent() {
 }
 
 async function reloadProducts() {
+  isRefreshingProducts.value = true
   try {
     products.value = await getEventProducts(eventId.value)
+    productsCheckedAt.value = new Date()
   } catch (error) {
     actionErrorMessage.value = `상품 목록을 다시 불러오지 못했어요. ${getApiErrorMessage(error)}`
+  } finally {
+    isRefreshingProducts.value = false
   }
 }
 
@@ -300,6 +309,14 @@ async function handleEventDelete() {
             }}
           </p>
         </section>
+
+        <SellerSalesStatus
+          class="card"
+          :products="products"
+          :checked-at="productsCheckedAt"
+          :refreshing="isRefreshingProducts"
+          @refresh="reloadProducts"
+        />
 
         <BaseAlert v-if="noticeMessage" tone="success">{{ noticeMessage }}</BaseAlert>
         <BaseAlert v-if="actionErrorMessage" tone="error">{{ actionErrorMessage }}</BaseAlert>
