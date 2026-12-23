@@ -124,7 +124,7 @@ async function handleLogout() {
 }
 
 .header-inner {
-  height: 68px;
+  height: 64px;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -161,7 +161,7 @@ async function handleLogout() {
   min-width: 0;
   flex: 1;
   max-width: 520px;
-  height: 42px;
+  height: var(--control-height);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -186,7 +186,7 @@ async function handleLogout() {
   border: none;
   outline: none;
   background: none;
-  font-size: 15px;
+  font: var(--font-body);
 }
 
 .search input::placeholder {
@@ -201,7 +201,7 @@ async function handleLogout() {
 }
 
 .nav-button {
-  height: 38px;
+  height: var(--control-height-compact);
   padding: 0 16px;
   border-radius: 999px;
   display: inline-flex;

@@ -117,7 +117,7 @@ async function handleLogout() {
 }
 
 .header-inner {
-  min-height: 84px;
+  min-height: 64px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -128,14 +128,14 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.5px;
   text-decoration: none;
 }
 
 .logo img {
-  height: 36px;
+  height: 32px;
 }
 
 .badge {
@@ -153,7 +153,7 @@ async function handleLogout() {
 }
 
 .header-button {
-  height: 44px;
+  height: var(--control-height-compact);
   padding: 0 var(--space-4);
   border-radius: 999px;
   display: inline-flex;

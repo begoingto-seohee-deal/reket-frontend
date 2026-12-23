@@ -39,7 +39,7 @@ defineProps({
 
 <style scoped>
 .base-button {
-  height: 56px;
+  height: var(--control-height-large);
   padding: 0 28px;
   border-radius: 999px;
   font: var(--font-action);

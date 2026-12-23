@@ -197,8 +197,8 @@
 | 라벨·메타·값·버튼·메뉴   | `font: var(--font-label)`, `--font-meta`, `--font-value`, `--font-action(-small)`, `--font-navigation` |
 | 큰 숫자 (수량 스테퍼 등) | `font: var(--font-number-large)`                                                                       |
 
-- 간격은 `--space-1`(4px)~`--space-7`(28px)을 쓴다. 날짜 입력 줄처럼 여백이 많이 필요 없는 곳은 작은 간격과 `--control-height-compact`(40px)를 쓴다.
-- 입력칸 높이는 `--control-height`(52px), 둥글기는 `--radius-chunky`·`--radius-card`·`--radius-input`을 쓴다.
+- 간격은 `--space-1`(4px)~`--space-7`(28px)을 쓴다. 날짜 입력 줄처럼 여백이 많이 필요 없는 곳은 작은 간격과 `--control-height-compact`(36px)를 쓴다.
+- 입력칸 높이는 `--control-height`(44px), 주요 버튼은 `--control-height-large`(52px), 둥글기는 `--radius-chunky`·`--radius-card`·`--radius-input`·`--radius-small`을 쓴다.
 - 공통 클래스에 있는 스타일을 scoped CSS로 다시 정의하지 않는다. 화면에 맞지 않으면 개별로 덮어쓰기 전에 공통 값을 바꿀지 먼저 협의한다.
 - 새 공통 값이 필요하면 `main.css`에 추가하고 이 표를 갱신한다.
 - 캐릭터 이미지(`src/assets/images/chacha-*.png`)는 원본 색을 유지한다.

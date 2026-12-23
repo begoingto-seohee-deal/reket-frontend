@@ -295,11 +295,10 @@ onBeforeUnmount(() => {
 }
 
 .tab {
-  height: 36px;
+  height: var(--control-height-compact);
   padding: 0 20px;
   border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
+  font: var(--font-navigation);
   color: var(--color-navy-soft);
 }
 
@@ -320,7 +319,7 @@ onBeforeUnmount(() => {
 }
 
 .chip {
-  height: 34px;
+  height: var(--control-height-compact);
   padding: 0 16px;
   border-radius: 999px;
   background: var(--color-white);
