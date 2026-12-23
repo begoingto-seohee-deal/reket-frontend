@@ -437,7 +437,8 @@ h2.section-title {
   justify-content: space-between;
   align-items: baseline;
   margin-top: var(--space-4);
-  padding: 0 var(--space-5);
+  /* 왼쪽은 아래 시각 줄과, 오른쪽은 위 상품 금액과 맞춘다. */
+  padding-right: var(--space-5);
   font: var(--font-label);
 }
 

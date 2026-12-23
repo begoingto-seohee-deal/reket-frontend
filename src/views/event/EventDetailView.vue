@@ -575,9 +575,11 @@ h2 {
   font: var(--font-meta);
 }
 .order-summary {
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-5);
   background: var(--color-white);
   padding: var(--space-4) var(--space-5);
