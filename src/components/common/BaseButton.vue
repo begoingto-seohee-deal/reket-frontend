@@ -28,7 +28,7 @@ defineProps({
   <button
     :type="type"
     class="base-button"
-    :class="[variant, { block }]"
+    :class="[variant, { block, loading }]"
     :disabled="disabled || loading"
     :aria-busy="loading"
   >
@@ -58,9 +58,17 @@ defineProps({
   transform: translateY(1px);
 }
 
-.base-button:disabled {
+/* 비활성은 색 버튼을 흐리게 하는 대신 중립색으로 바꿔, 변형(primary·secondary)과 상관없이 글자가 읽히게 한다.
+   (이전 값: opacity 0.55 하나. 되돌리려면 이슈 #47 참고) */
+.base-button:disabled:not(.loading) {
+  background: var(--color-cream-deep);
+  color: var(--color-navy-faint);
   cursor: not-allowed;
-  opacity: 0.55;
+}
+
+/* 처리 중에는 원래 색을 유지하고 스피너로 상태를 보여 준다. */
+.base-button.loading {
+  cursor: progress;
 }
 
 .block {
