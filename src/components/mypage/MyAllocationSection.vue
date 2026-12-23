@@ -608,6 +608,22 @@ function resolvedText(allocation) {
 }
 
 @media (max-width: 720px) {
+  .panel {
+    padding: var(--space-6) var(--space-5);
+  }
+
+  /* 탭 글자가 두 줄로 꺾이지 않게 한 줄로 두고 가로로 스크롤한다. (내 주문·판매 현황 탭과 같은 방식) */
+  .tabs {
+    width: 100%;
+    gap: var(--space-1);
+    overflow-x: auto;
+  }
+
+  .tab {
+    flex-shrink: 0;
+    padding: 0 var(--space-3);
+  }
+
   .item {
     flex-wrap: wrap;
   }

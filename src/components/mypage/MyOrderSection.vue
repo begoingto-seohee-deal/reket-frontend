@@ -307,6 +307,23 @@ defineExpose({ refresh: fetchOrders })
     padding: var(--space-6) var(--space-5);
   }
 
+  /* 탭이 두 줄로 넘어가지 않게 한 줄로 두고 가로로 스크롤한다. (판매 현황 탭과 같은 방식) */
+  .tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    overflow-x: auto;
+  }
+
+  .tab {
+    flex-shrink: 0;
+    padding: 0 var(--space-3);
+  }
+
+  .detail-link {
+    justify-content: center;
+  }
+
   .item {
     flex-direction: column;
     align-items: stretch;
