@@ -135,6 +135,7 @@
 - API 요청 시 로딩, 성공, 실패 상태를 고려한다.
 - 서버 에러와 네트워크 에러를 구분한다.
 - 주문, 결제 등 상태 변경 요청을 무조건 자동 재시도하지 않는다.
+  - 예외: 호출할 때 `retryOnServiceUnavailable: true`로 허용하고 `Idempotency-Key`를 보내는 요청(현재 주문 생성·대기 신청)은 `503 SERVICE_UNAVAILABLE`에만 같은 키로 최대 2회 자동 재시도한다(`src/api/client.js`, 자세한 규칙은 `docs/ARCHITECTURE.md`). 멱등 키가 있다는 이유만으로 대상을 늘리지 않는다.
 - 임시 Mock 데이터는 실제 API 구현과 명확히 구분한다.
 
 ## 8. RE:KET 도메인 규칙
