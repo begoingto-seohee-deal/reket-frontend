@@ -169,12 +169,12 @@ watch(storeId, loadStore, { immediate: true })
 
       <p v-if="isLoading" role="status">상점 정보를 불러오는 중이에요.</p>
 
-      <div v-else-if="loadErrorMessage" class="error">
+      <div v-else-if="loadErrorMessage" class="error-state">
         <BaseAlert tone="error">{{ loadErrorMessage }}</BaseAlert>
         <BaseButton variant="secondary" @click="loadStore">다시 시도</BaseButton>
       </div>
 
-      <div v-else-if="isMissing" class="error">
+      <div v-else-if="isMissing" class="error-state">
         <BaseAlert tone="info"
           >상점을 찾을 수 없어요. 삭제됐거나 내 상점이 아닐 수 있어요.</BaseAlert
         >
@@ -268,7 +268,7 @@ watch(storeId, loadStore, { immediate: true })
   gap: var(--space-5);
 }
 
-.error {
+.error-state {
   display: grid;
   justify-items: start;
   gap: var(--space-3);

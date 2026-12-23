@@ -176,12 +176,12 @@ function closeCancelDialog() {
     <RouterLink v-else to="/" class="back text-link">← 이벤트 목록</RouterLink>
     <p v-if="loading && !order" role="status">주문을 불러오는 중이에요.</p>
     <h1 v-else-if="missing" class="page-title">주문을 찾을 수 없어요</h1>
-    <div v-else-if="errorMessage && !order" class="error">
+    <div v-else-if="errorMessage && !order" class="error-state">
       <BaseAlert tone="error">{{ errorMessage }}</BaseAlert>
       <BaseButton variant="secondary" @click="loadOrder">다시 시도</BaseButton>
     </div>
     <template v-else-if="order">
-      <div v-if="errorMessage" class="error refresh-error">
+      <div v-if="errorMessage" class="error-state refresh-error">
         <BaseAlert tone="error">최신 주문 상태를 불러오지 못했어요. {{ errorMessage }}</BaseAlert>
         <BaseButton variant="secondary" @click="loadOrder">다시 시도</BaseButton>
       </div>
@@ -329,7 +329,7 @@ function closeCancelDialog() {
   margin-bottom: var(--space-6);
 }
 
-.error {
+.error-state {
   display: grid;
   justify-items: start;
   gap: var(--space-3);
