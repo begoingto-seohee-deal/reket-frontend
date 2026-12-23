@@ -241,7 +241,7 @@ watch(storeId, loadStore, { immediate: true })
           <BaseAlert v-if="deleteError" tone="error">{{ deleteError }}</BaseAlert>
         </template>
 
-        <section v-else class="info" aria-labelledby="info-title">
+        <section v-else class="store-info" aria-labelledby="info-title">
           <div class="info-head">
             <h2 id="info-title" class="info-title">상점 정보</h2>
             <button type="button" class="pill-button" @click="startEditing">
@@ -372,7 +372,8 @@ watch(storeId, loadStore, { immediate: true })
   background: var(--color-sky);
 }
 
-.info {
+/* .info는 BaseAlert의 tone 클래스와 겹쳐 같은 화면의 info 알림에 이 스타일이 걸리므로 다른 이름을 쓴다. (#80) */
+.store-info {
   padding: var(--space-7);
   border-radius: var(--radius-chunky);
   background: var(--color-white);
