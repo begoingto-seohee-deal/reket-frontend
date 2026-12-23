@@ -19,6 +19,7 @@ import { getApiErrorCode, getApiErrorMessage, isNetworkError } from '@/utils/api
 import { createIdempotencyKeyTracker } from '@/utils/idempotencyKey'
 import { UNRESERVED_REASON_LABEL } from '@/utils/orderStatus'
 import { summarizeReservation } from '@/utils/orderReservation'
+import chachaGreen from '@/assets/images/chacha-green.png'
 
 const route = useRoute()
 const router = useRouter()
@@ -285,9 +286,15 @@ watch(isFinished, (finished) => {
 
 <template>
   <DefaultLayout>
-    <RouterLink to="/" class="back text-link">← 이벤트 목록</RouterLink>
+    <RouterLink v-if="!missing" to="/" class="back text-link">← 이벤트 목록</RouterLink>
     <p v-if="loading && !event" role="status">이벤트를 불러오는 중이에요.</p>
-    <h1 v-else-if="missing" class="page-title">이벤트를 찾을 수 없어요</h1>
+    <!-- 없는 상점·없는 주소 화면(StoreDetailView, NotFoundView)과 같은 모양으로 안내한다. -->
+    <section v-else-if="missing" class="state-box">
+      <img :src="chachaGreen" alt="" />
+      <h1 class="page-title">이벤트를 찾을 수 없어요</h1>
+      <p class="text-description">없거나 삭제된 이벤트예요. 다른 이벤트를 둘러볼까요?</p>
+      <RouterLink to="/" class="home-link">메인으로 가기</RouterLink>
+    </section>
     <div v-else-if="errorMessage && !event" class="error">
       <BaseAlert tone="error">{{ errorMessage }}</BaseAlert>
       <BaseButton variant="secondary" @click="loadDetail">다시 시도</BaseButton>
@@ -458,6 +465,33 @@ watch(isFinished, (finished) => {
   font: var(--font-navigation);
   display: inline-block;
   margin-bottom: 24px;
+}
+
+/* 없는 이벤트 안내. NotFoundView와 같은 값을 쓴다. */
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 64px var(--space-6);
+  border-radius: var(--radius-chunky);
+  background: var(--color-white);
+  text-align: center;
+}
+
+.state-box img {
+  width: 150px;
+}
+
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 var(--space-7);
+  border-radius: 999px;
+  background: var(--color-red);
+  font: var(--font-action);
+  text-decoration: none;
 }
 .error,
 .summary,
