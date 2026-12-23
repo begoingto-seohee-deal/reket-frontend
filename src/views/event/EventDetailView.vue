@@ -31,6 +31,8 @@ const { now } = useServerClock()
 const event = ref(null)
 const products = ref([])
 const storeName = ref('')
+// 이벤트 상세 응답에는 카테고리가 없어 상점 정보에서 가져온다. 이미지가 없을 때 기본 그림을 고르는 데 쓴다.
+const storeCategoryId = ref(null)
 const loading = ref(false)
 const missing = ref(false)
 const errorMessage = ref('')
@@ -332,10 +334,13 @@ watch(
       active = false
     })
     storeName.value = ''
+    storeCategoryId.value = null
     if (!id) return
     try {
       const store = await getStore(id)
-      if (active) storeName.value = store.name
+      if (!active) return
+      storeName.value = store.name
+      storeCategoryId.value = store.categoryId
     } catch {
       // 상점 정보 조회가 실패해도 상세로 이동할 수 있게 링크는 유지한다.
     }
@@ -369,7 +374,12 @@ watch(isFinished, (finished) => {
         <BaseButton variant="secondary" @click="loadDetail">다시 시도</BaseButton>
       </div>
       <section class="hero" aria-labelledby="event-title">
-        <EventThumbnail class="cover" :image-url="event.imageUrl" :color-seed="event.eventId" />
+        <EventThumbnail
+          class="cover"
+          :image-url="event.imageUrl"
+          :category-id="storeCategoryId"
+          :color-seed="event.eventId"
+        />
         <div class="summary">
           <RouterLink
             class="text-link"
