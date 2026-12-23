@@ -211,6 +211,25 @@ function goToEventManage() {
   router.push({ name: 'seller-events', query: { storeId: form.storeId ?? undefined } })
 }
 
+function getChangedScheduleFields() {
+  const original = originalEvent.value
+  return EVENT_SCHEDULE_FIELDS.filter(
+    (field) => form[field.key] !== toInputDateTime(original[field.key]),
+  )
+}
+
+// 화면을 연 채 잠금 시각이 지나면 일정 칸이 막혀 되돌릴 수 없다. 말없이 빼고 저장하지 않도록
+// 바꾼 일정을 원래 값으로 되돌리고 알린 뒤, 다시 저장하면 나머지 항목만 저장되게 한다.
+function revertLockedScheduleChanges() {
+  const changedFields = getChangedScheduleFields()
+  if (!changedFields.length) return false
+  for (const field of changedFields) {
+    form[field.key] = toInputDateTime(originalEvent.value[field.key])
+  }
+  scheduleServerError.value = `판매 시작 ${EVENT_SCHEDULE_LOCK_MINUTES}분 전이 되어 바꾼 일정을 원래대로 되돌렸어요. 다시 저장하면 제목·설명·이미지만 저장돼요.`
+  return true
+}
+
 // 수정은 바뀐 항목만 보낸다. 바뀌지 않은 일정까지 보내면 판매 시작이 가까울 때 서버가 거절한다(EVENT_UPDATE_RESTRICTED).
 function toUpdatePayload() {
   const original = originalEvent.value
@@ -222,12 +241,8 @@ function toUpdatePayload() {
   const payload = Object.fromEntries(
     Object.entries(next).filter(([key, value]) => value !== (original[key] ?? '')),
   )
-  if (!isScheduleLocked.value) {
-    for (const field of EVENT_SCHEDULE_FIELDS) {
-      if (form[field.key] !== toInputDateTime(original[field.key])) {
-        payload[field.key] = toServerDateTime(form[field.key])
-      }
-    }
+  for (const field of getChangedScheduleFields()) {
+    payload[field.key] = toServerDateTime(form[field.key])
   }
   return payload
 }
@@ -245,6 +260,7 @@ async function handleSubmit() {
   serverError.value = ''
   scheduleServerError.value = ''
   if (titleError.value || imageUrlError.value || scheduleIssue.value || !form.storeId) return
+  if (isEdit.value && isScheduleLocked.value && revertLockedScheduleChanges()) return
 
   isSubmitting.value = true
   try {

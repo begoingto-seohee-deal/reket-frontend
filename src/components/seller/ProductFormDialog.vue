@@ -19,7 +19,8 @@ const props = defineProps({
     type: Object,
     default: null,
   },
-  // 판매 시작 후에는 가격·구매 한도·재고를 바꿀 수 없다. (PRODUCT_UPDATE_RESTRICTED)
+  // 판매 시작 후에는 상품의 가격·구매 한도·재고를 바꿀 수 없다. (PRODUCT_UPDATE_RESTRICTED)
+  // 등록은 판매 시작 후 서버가 PRODUCT_REGISTRATION_CLOSED로 막으므로 이 값과 상관없이 모든 값을 보낸다.
   saleStarted: {
     type: Boolean,
     default: false,
@@ -45,18 +46,26 @@ const form = reactive({
   initialStock: '',
 })
 const hasTriedSubmit = ref(false)
+const lockedNotice = ref('')
 const formId = useId()
 const descriptionId = `${formId}-description`
 
 // 판매 시작 전에는 주문이 없어 판매 가능 수량이 곧 초기 재고다. 그래서 수정할 때 초기 재고 칸을 그 값으로 채운다.
+function toLockedFormValues(product) {
+  return {
+    price: product ? String(product.price) : '',
+    purchaseLimit: product ? String(product.purchaseLimit) : '',
+    initialStock: product ? String(product.availableStock) : '',
+  }
+}
+
 function fillForm(product) {
   form.name = product?.name ?? ''
   form.description = product?.description ?? ''
   form.imageUrl = product?.imageUrl ?? ''
-  form.price = product ? String(product.price) : ''
-  form.purchaseLimit = product ? String(product.purchaseLimit) : ''
-  form.initialStock = product ? String(product.availableStock) : ''
+  Object.assign(form, toLockedFormValues(product))
   hasTriedSubmit.value = false
+  lockedNotice.value = ''
 }
 
 watch(open, (isOpen) => {
@@ -64,7 +73,20 @@ watch(open, (isOpen) => {
 })
 
 const isEdit = computed(() => Boolean(props.product))
-const errors = computed(() => validateProductForm(form, { saleStarted: props.saleStarted }))
+const isPriceLocked = computed(() => isEdit.value && props.saleStarted)
+const errors = computed(() => validateProductForm(form, { saleStarted: isPriceLocked.value }))
+
+// 모달을 연 채 판매가 시작되면 잠긴 칸을 되돌릴 수 없다. 말없이 빼고 저장하지 않도록
+// 바꾼 가격·한도·재고를 원래 값으로 되돌리고 알린 뒤, 다시 저장하면 나머지 항목만 저장되게 한다.
+function revertLockedChanges() {
+  const original = toLockedFormValues(props.product)
+  const changedKeys = Object.keys(original).filter((key) => form[key] !== original[key])
+  if (!changedKeys.length) return false
+  Object.assign(form, original)
+  lockedNotice.value =
+    '판매가 시작돼 바꾼 가격·1인당 구매 한도·재고를 원래대로 되돌렸어요. 다시 저장하면 이름·설명·이미지만 저장돼요.'
+  return true
+}
 const visibleErrors = computed(() =>
   hasTriedSubmit.value
     ? errors.value
@@ -73,18 +95,16 @@ const visibleErrors = computed(() =>
 
 function handleSubmit() {
   hasTriedSubmit.value = true
+  if (isPriceLocked.value && revertLockedChanges()) return
   if (hasProductFormError(errors.value)) return
-  const values = {
+  emit('submit', {
     name: form.name.trim(),
     description: form.description.trim(),
     imageUrl: form.imageUrl.trim(),
-  }
-  if (!props.saleStarted) {
-    values.price = toWholeNumber(form.price)
-    values.purchaseLimit = toWholeNumber(form.purchaseLimit)
-    values.initialStock = toWholeNumber(form.initialStock)
-  }
-  emit('submit', values)
+    price: toWholeNumber(form.price),
+    purchaseLimit: toWholeNumber(form.purchaseLimit),
+    initialStock: toWholeNumber(form.initialStock),
+  })
 }
 
 function close() {
@@ -100,7 +120,8 @@ function close() {
     @close="close"
   >
     <form :id="formId" class="form" novalidate @submit.prevent="handleSubmit">
-      <BaseAlert v-if="saleStarted" tone="info">
+      <BaseAlert v-if="lockedNotice" tone="error">{{ lockedNotice }}</BaseAlert>
+      <BaseAlert v-else-if="isPriceLocked" tone="info">
         판매가 시작돼 가격·1인당 구매 한도·재고는 바꿀 수 없어요. 이름·설명·이미지만 수정할 수
         있어요.
       </BaseAlert>
@@ -116,7 +137,7 @@ function close() {
         type="number"
         inputmode="numeric"
         min="0"
-        :disabled="saleStarted"
+        :disabled="isPriceLocked"
         :error="visibleErrors.price"
       />
       <div class="number-row">
@@ -126,16 +147,16 @@ function close() {
           type="number"
           inputmode="numeric"
           min="1"
-          :disabled="saleStarted"
+          :disabled="isPriceLocked"
           :error="visibleErrors.purchaseLimit"
         />
         <BaseInput
           v-model="form.initialStock"
-          :label="saleStarted ? '판매 가능 수량' : '초기 재고 *'"
+          :label="isPriceLocked ? '판매 가능 수량' : '초기 재고 *'"
           type="number"
           inputmode="numeric"
           min="1"
-          :disabled="saleStarted"
+          :disabled="isPriceLocked"
           :error="visibleErrors.initialStock"
         />
       </div>
