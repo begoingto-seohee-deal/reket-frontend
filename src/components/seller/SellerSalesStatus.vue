@@ -139,6 +139,15 @@ function orderTimeText(order) {
 // ---- 불러오기 ----
 
 watch(() => props.eventId, fetchStocks, { immediate: true })
+// 같은 화면에서 이벤트만 바뀌면(컴포넌트 재사용) 이전 이벤트의 탭·페이지로 조회하지 않게 처음으로 되돌린다.
+// 아래 주문 감시보다 먼저 등록해야, 같은 갱신 안에서 되돌린 값으로 한 번만 조회한다. (PR #54 리뷰)
+watch(
+  () => props.eventId,
+  () => {
+    status.value = ALL_STATUS
+    page.value = 1
+  },
+)
 watch([() => props.eventId, status, page], fetchOrders, { immediate: true })
 
 // 새로고침 버튼의 진행 표시는 버튼으로 시작한 새로고침만 따른다. (탭·페이지 이동에는 돌지 않게)
