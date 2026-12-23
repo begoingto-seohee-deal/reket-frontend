@@ -88,6 +88,11 @@ async function generate() {
   }
 }
 
+// 한글을 조합하는 중의 Enter는 글자를 확정하는 키다. 이때 보내면 마지막 글자가 빠진 채 하루 횟수를 쓴다.
+function handleEnter(event) {
+  if (!event.isComposing) generate()
+}
+
 function close() {
   open.value = false
 }
@@ -112,7 +117,7 @@ function apply() {
         placeholder="예: 버터쿠키, 선물 포장"
         :maxlength="KEYWORDS_MAX_LENGTH"
         :disabled="isGenerating"
-        @keydown.enter.prevent="generate"
+        @keydown.enter.prevent="handleEnter"
       />
 
       <fieldset class="tones" :disabled="isGenerating">
