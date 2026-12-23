@@ -1,4 +1,4 @@
-# PR·push마다 lint·포맷·빌드를 검사한다 (WBS 9.8, #50).
+# PR·push마다 lint·포맷·테스트·빌드를 검사한다 (WBS 9.8, #50. 테스트는 #57).
 # dev push에서 검사를 통과하면 이미지를 GHCR에 올리고 운영 서버의 web을 교체한다.
 # 개발 중에는 dev만 배포한다. main은 아직 초기 커밋이라 main 배포를 켜 두면 운영이 옛 버전으로 덮일 수 있다.
 # 발표 전에 배포 브랜치를 main으로 바꾼다(image job의 if). PR과 main push에서는 check만 돈다.
@@ -46,6 +46,10 @@ jobs:
 
       - name: Format (prettier)
         run: npx prettier --check --experimental-cli src/
+
+      # API·유틸 로직 테스트(Vitest). 실패하면 check가 실패해 image·deploy도 돌지 않는다.
+      - name: Test (vitest)
+        run: npm test
 
       - name: Build
         run: npm run build
