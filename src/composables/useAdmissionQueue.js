@@ -109,6 +109,8 @@ export function useAdmissionQueue(eventId) {
   // 대기를 그만두거나 입장을 반납한다. 요청이 실패해도 조회를 멈추므로 서버가 곧 이탈로 처리한다.
   async function leave() {
     isLeaving.value = true
+    // 나가는 동안 예약된 조회가 시작돼 그 응답이 늦게 오면 다시 대기 상태가 되므로 먼저 멈춘다. (PR #62 리뷰)
+    stopPolling()
     generation += 1
     try {
       await leaveQueue(toValue(eventId))
@@ -154,6 +156,8 @@ export function useAdmissionQueue(eventId) {
   watch(() => toValue(eventId), reset)
 
   onScopeDispose(() => {
+    // 화면을 떠난 뒤 도착한 응답(조회·줄 서기)은 버린다. 남기면 조회가 다시 시작되거나 주문까지 이어진다. (PR #62 리뷰)
+    generation += 1
     stopPolling()
     document.removeEventListener('visibilitychange', handleVisibilityChange)
   })
