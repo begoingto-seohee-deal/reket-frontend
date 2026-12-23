@@ -6,6 +6,7 @@ import { Check, Link, Pencil, Sparkles, Store } from 'lucide-vue-next'
 import SellerLayout from '@/layouts/SellerLayout.vue'
 import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import AiDescriptionDialog from '@/components/seller/AiDescriptionDialog.vue'
 import ImageUrlDialog from '@/components/seller/ImageUrlDialog.vue'
 import SellerBreadcrumb from '@/components/seller/SellerBreadcrumb.vue'
 import SellerImage from '@/components/seller/SellerImage.vue'
@@ -59,6 +60,7 @@ const form = reactive({
 })
 
 const isImageDialogOpen = ref(false)
+const isAiDialogOpen = ref(false)
 const hasTriedSubmit = ref(false)
 const isSubmitting = ref(false)
 const serverError = ref('')
@@ -488,14 +490,25 @@ watch(editingEventId, loadStores, { immediate: true })
                 >구매자가 이벤트 상세에서 보는 안내예요</label
               >
             </div>
-            <!-- AI 설명 작성은 기능이 정해지면 연결한다. 지금은 자리만 두고 비활성으로 둔다. -->
-            <button type="button" class="ai-button" disabled aria-describedby="ai-note">
+            <button
+              type="button"
+              class="ai-button"
+              :disabled="Boolean(titleError) || !form.storeId"
+              aria-describedby="ai-note"
+              @click="isAiDialogOpen = true"
+            >
               <Sparkles :size="18" aria-hidden="true" />
-              AI로 작성하기
+              차차에게 맡기기
             </button>
           </div>
-          <textarea id="event-description" v-model="form.description" class="textarea" rows="4" />
-          <p id="ai-note" class="counter">AI 작성 도우미는 준비 중이에요.</p>
+          <textarea id="event-description" v-model="form.description" class="textarea" rows="10" />
+          <p id="ai-note" class="counter">
+            {{
+              titleError
+                ? '이벤트 제목을 입력하면 차차가 소개글 초안을 써 드려요.'
+                : '차차가 AI로 소개글 초안을 써 드려요. 내용은 꼭 확인해 주세요.'
+            }}
+          </p>
         </section>
 
         <BaseAlert v-if="serverError" tone="error">{{ serverError }}</BaseAlert>
@@ -514,6 +527,13 @@ watch(editingEventId, loadStores, { immediate: true })
           :initial-url="form.imageUrl"
           tone="sky"
           @apply="(url) => (form.imageUrl = url)"
+        />
+        <AiDescriptionDialog
+          v-model:open="isAiDialogOpen"
+          :store-id="form.storeId"
+          :title="form.title"
+          :has-description="Boolean(form.description.trim())"
+          @apply="(description) => (form.description = description)"
         />
       </form>
     </div>
