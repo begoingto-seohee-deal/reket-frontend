@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import BaseAlert from '@/components/common/BaseAlert.vue'
@@ -43,6 +43,18 @@ const actionErrorMessage = ref('')
 // 새로고침 등으로 없으면 주문 상세 API의 확보 내역만 보여준다.
 const reservation = ref(null)
 
+// 확보 시간이 끝난 뒤 만료 상태를 다시 확인한 횟수. 주문이 바뀌면 처음부터 센다.
+const EXPIRY_RECHECK_DELAY_MS = 2000
+const EXPIRY_RECHECK_MAX_COUNT = 5
+const expiryRecheckCount = ref(0)
+let expiryRecheckTimer = null
+
+function resetExpiryRecheck() {
+  clearTimeout(expiryRecheckTimer)
+  expiryRecheckTimer = null
+  expiryRecheckCount.value = 0
+}
+
 async function loadOrder() {
   const id = route.params.orderId
   const currentRequest = ++requestId
@@ -73,6 +85,7 @@ watch(
     order.value = null
     noticeMessage.value = ''
     actionErrorMessage.value = ''
+    resetExpiryRecheck()
     loadOrder()
   },
   { immediate: true },
@@ -84,9 +97,30 @@ const { parts, isFinished } = useCountdown(
 )
 
 // 남은 시간은 안내용이다. 0이 되면 버튼을 막고 다시 조회해 만료 여부는 서버 상태를 따른다.
-watch(isFinished, (finished) => {
-  if (finished && isReserved.value && !loading.value) loadOrder()
+// 서버 만료 처리보다 조회가 조금 앞서거나(보정 시계 오차) 다른 조회 중에 0이 되면 아직 RESERVED로 남으므로,
+// 조회가 끝날 때마다 다시 확인하고 정해진 횟수까지 잠시 뒤 한 번 더 조회한다.
+watch([isFinished, loading], ([finished, isLoading]) => {
+  if (!finished || !isReserved.value || isLoading || expiryRecheckTimer) return
+  if (expiryRecheckCount.value >= EXPIRY_RECHECK_MAX_COUNT) return
+  // 처음은 0이 된 즉시, 그 뒤로는 서버 만료 처리를 기다렸다가 조회한다.
+  const delay = expiryRecheckCount.value === 0 ? 0 : EXPIRY_RECHECK_DELAY_MS
+  expiryRecheckCount.value += 1
+  expiryRecheckTimer = setTimeout(() => {
+    expiryRecheckTimer = null
+    loadOrder()
+  }, delay)
 })
+
+// 정해진 횟수만큼 확인해도 바뀌지 않으면 계속 조회하지 않고 사용자가 직접 다시 확인하게 한다.
+const isExpiryCheckStalled = computed(
+  () =>
+    isReserved.value &&
+    isFinished.value &&
+    !loading.value &&
+    expiryRecheckCount.value >= EXPIRY_RECHECK_MAX_COUNT,
+)
+
+onBeforeUnmount(() => clearTimeout(expiryRecheckTimer))
 
 const unreservedItems = computed(
   () => reservation.value?.items.filter((item) => item.unreservedQuantity > 0) ?? [],
@@ -167,6 +201,9 @@ function closeCancelDialog() {
         </strong>
         <strong v-else class="timer" role="status">시간 종료 · 상태 확인 중</strong>
         <p>시간 안에 구매를 확정하지 않으면 확보한 수량이 다른 사람에게 돌아가요.</p>
+        <BaseButton v-if="isExpiryCheckStalled" variant="secondary" @click="loadOrder">
+          상태 다시 확인
+        </BaseButton>
       </section>
 
       <BaseAlert v-if="noticeMessage" tone="success">{{ noticeMessage }}</BaseAlert>
