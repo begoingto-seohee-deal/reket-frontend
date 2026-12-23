@@ -154,12 +154,20 @@ watch(
     expiryRecheckTimer = setTimeout(
       () => {
         expiryRecheckTimer = null
-        fetchAllocations()
+        recheckExpiredAllocations(targets)
       },
       justExpiredWhileViewing ? 0 : EXPIRY_RECHECK_DELAY_MS,
     )
   },
 )
+
+// 서버가 만료 처리해 목록에서 빠졌으면 같은 상품의 남은 대기도 취소됐으므로(POL-ALC-015)
+// 확정·거절할 때처럼 마이페이지가 대기·주문 목록을 함께 다시 불러오게 한다.
+async function recheckExpiredAllocations(allocationIds) {
+  await fetchAllocations()
+  const reservedIds = new Set(allocations.value.map((allocation) => allocation.allocationId))
+  if (allocationIds.some((id) => !reservedIds.has(id))) emit('changed')
+}
 
 function isExpiryCheckStalled(allocation) {
   return (
@@ -356,7 +364,11 @@ function resolvedText(allocation) {
             </p>
           </div>
           <div v-if="isExpiryCheckStalled(allocation)" class="item-actions">
-            <BaseButton variant="secondary" class="small secondary" @click="fetchAllocations">
+            <BaseButton
+              variant="secondary"
+              class="small secondary"
+              @click="recheckExpiredAllocations([allocation.allocationId])"
+            >
               <RefreshCw :size="16" aria-hidden="true" />
               상태 다시 확인
             </BaseButton>
