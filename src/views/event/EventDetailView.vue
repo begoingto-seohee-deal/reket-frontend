@@ -1,17 +1,28 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import QuantityStepper from '@/components/common/QuantityStepper.vue'
 import EventThumbnail from '@/components/event/EventThumbnail.vue'
 import { getEvent, getEventProducts } from '@/api/event'
+import { createOrder } from '@/api/order'
+import { getMyQuotas } from '@/api/quota'
 import { getStore } from '@/api/store'
 import { useCountdown } from '@/composables/useCountdown'
-import { formatEventDateTime, formatRemainingTime } from '@/utils/format'
-import { getApiErrorCode, getApiErrorMessage } from '@/utils/apiError'
+import { parseServerDateTime, useServerClock } from '@/composables/useServerClock'
+import { useAuthStore } from '@/stores/useAuthStore'
+import { formatEventDateTime, formatPrice, formatRemainingTime } from '@/utils/format'
+import { getApiErrorCode, getApiErrorMessage, isNetworkError } from '@/utils/apiError'
+import { createIdempotencyKeyTracker } from '@/utils/idempotencyKey'
+import { UNRESERVED_REASON_LABEL } from '@/utils/orderStatus'
+import { summarizeReservation } from '@/utils/orderReservation'
 
 const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+const { now } = useServerClock()
 const event = ref(null)
 const products = ref([])
 const storeName = ref('')
@@ -44,11 +55,152 @@ async function loadDetail() {
   }
 }
 
+// 서버의 판매 상태 규칙이 시각만 본다(시작 ≤ 현재 < 종료). 상세 응답에는 상태 값이 없고, 있더라도 조회 시점 값이라
+// 시작·종료 순간에 바뀌지 않으므로 서버 기준 시각으로 같은 규칙을 계산한다. (AGENTS.md 8장)
+// 주문 가능 여부의 최종 판단은 서버(EVENT_NOT_ON_SALE)가 한다.
+const isOnSale = computed(() => {
+  if (!event.value) return false
+  const startAt = parseServerDateTime(event.value.startAt).valueOf()
+  const endAt = parseServerDateTime(event.value.endAt).valueOf()
+  return now.value >= startAt && now.value < endAt
+})
+const isSaleEnded = computed(
+  () => Boolean(event.value) && now.value >= parseServerDateTime(event.value.endAt).valueOf(),
+)
+
+// 상품별 잔여 구매 한도. remainingQuantity = 한도 - (확정 + 임시 확보 + 미배정 대기) (POL-LMT-002~003)
+const quotas = ref(null)
+const quotaLoading = ref(false)
+const quotaErrorMessage = ref('')
+let quotaRequestId = 0
+
+async function loadQuotas() {
+  const currentRequest = ++quotaRequestId
+  quotaErrorMessage.value = ''
+  if (!authStore.isLoggedIn || !isOnSale.value || !event.value) {
+    quotaLoading.value = false
+    return
+  }
+  quotaLoading.value = true
+  try {
+    const items = await getMyQuotas(event.value.eventId)
+    if (currentRequest !== quotaRequestId) return
+    quotas.value = Object.fromEntries(items.map((item) => [item.productId, item.remainingQuantity]))
+  } catch (error) {
+    if (currentRequest !== quotaRequestId) return
+    quotaErrorMessage.value = getApiErrorMessage(error)
+  } finally {
+    if (currentRequest === quotaRequestId) quotaLoading.value = false
+  }
+}
+
+watch([() => event.value?.eventId, () => authStore.isLoggedIn, isOnSale], loadQuotas)
+
+const canSelect = computed(() => isOnSale.value && authStore.isLoggedIn && quotas.value !== null)
+
+// 선택 최대값은 잔여 한도다. 재고는 계속 바뀌고 부족하면 서버가 남은 만큼만 확보하므로(POL-003) 품절만 막는다.
+function maxQuantity(product) {
+  if (product.availableStock === 0) return 0
+  return quotas.value?.[product.productId] ?? 0
+}
+
+const selectedQuantities = ref({})
+
+function selectedQuantity(product) {
+  return selectedQuantities.value[product.productId] ?? 0
+}
+
+function setSelectedQuantity(product, quantity) {
+  selectedQuantities.value = { ...selectedQuantities.value, [product.productId]: quantity }
+}
+
+// 다시 조회한 재고·한도보다 많이 골라 둔 수량은 새 최대값으로 줄인다.
+watch([quotas, products], () => {
+  for (const product of products.value) {
+    const max = maxQuantity(product)
+    if (selectedQuantity(product) > max) setSelectedQuantity(product, max)
+  }
+})
+
+const selectedItems = computed(() =>
+  products.value
+    .filter((product) => selectedQuantity(product) > 0)
+    .map((product) => ({ productId: product.productId, quantity: selectedQuantity(product) })),
+)
+const selectedCount = computed(() =>
+  selectedItems.value.reduce((sum, item) => sum + item.quantity, 0),
+)
+const selectedPrice = computed(() =>
+  products.value.reduce((sum, product) => sum + product.price * selectedQuantity(product), 0),
+)
+
+// 같은 선택으로 다시 누르면 같은 Idempotency-Key를 써서 응답이 유실된 주문이 두 번 생기지 않게 한다.
+const orderKeyTracker = createIdempotencyKeyTracker()
+const ordering = ref(false)
+const orderErrorMessage = ref('')
+// 하나도 확보하지 못했을 때(주문 미생성) 상품별 사유
+const unreservedResult = ref(null)
+
+function describeOrderError(error) {
+  if (isNetworkError(error)) {
+    return '주문 결과를 받지 못했어요. 선택을 바꾸지 않고 다시 누르면 같은 주문 요청으로 처리돼요.'
+  }
+  const code = getApiErrorCode(error)
+  if (code === 'EVENT_NOT_ON_SALE') return '지금은 판매 기간이 아니에요.'
+  if (code === 'IDEMPOTENCY_KEY_CONFLICT') {
+    return '앞서 보낸 주문 요청을 처리하고 있어요. 잠시 후 다시 눌러 주세요.'
+  }
+  return getApiErrorMessage(error)
+}
+
+async function submitOrder() {
+  if (ordering.value || !selectedItems.value.length) return
+  const eventId = event.value.eventId
+  const items = selectedItems.value
+  const productNames = Object.fromEntries(
+    products.value.map((product) => [product.productId, product.name]),
+  )
+  const idempotencyKey = orderKeyTracker.keyFor({ eventId, items })
+
+  ordering.value = true
+  orderErrorMessage.value = ''
+  unreservedResult.value = null
+  try {
+    const result = await createOrder(eventId, items, idempotencyKey)
+    orderKeyTracker.release()
+    const summary = summarizeReservation(items, result.items, productNames)
+    if (result.orderId == null) {
+      unreservedResult.value = summary
+      loadDetail()
+      loadQuotas()
+      return
+    }
+    await router.push({
+      name: 'order-detail',
+      params: { orderId: result.orderId },
+      state: { reservation: { orderId: result.orderId, items: summary } },
+    })
+  } catch (error) {
+    orderErrorMessage.value = describeOrderError(error)
+    // 응답을 받은 실패는 재고·한도·판매 상태가 바뀌었을 수 있어 다시 조회한다.
+    if (!isNetworkError(error)) {
+      loadDetail()
+      loadQuotas()
+    }
+  } finally {
+    ordering.value = false
+  }
+}
+
 watch(
   () => route.params.eventId,
   () => {
     event.value = null
     products.value = []
+    quotas.value = null
+    selectedQuantities.value = {}
+    unreservedResult.value = null
+    orderErrorMessage.value = ''
     loadDetail()
   },
   { immediate: true },
@@ -142,9 +294,75 @@ watch(isFinished, (finished) => {
                     : `판매 가능 수량 ${product.availableStock}개`
                 }}
               </p>
+              <template v-if="canSelect">
+                <p v-if="product.availableStock > 0 && maxQuantity(product) === 0">
+                  구매 한도를 모두 사용했어요
+                </p>
+                <p v-else-if="product.availableStock > 0">
+                  내가 더 살 수 있는 수량 {{ maxQuantity(product) }}개
+                </p>
+                <QuantityStepper
+                  :model-value="selectedQuantity(product)"
+                  :label="`${product.name} 수량`"
+                  :min="0"
+                  :max="maxQuantity(product)"
+                  :disabled="ordering || maxQuantity(product) === 0"
+                  compact
+                  @update:model-value="setSelectedQuantity(product, $event)"
+                />
+              </template>
             </div>
           </li>
         </ul>
+      </section>
+
+      <section
+        v-if="products.length && (isOnSale || isSaleEnded)"
+        class="order-panel"
+        aria-labelledby="order-title"
+      >
+        <h2 id="order-title" class="section-title">구매하기</h2>
+        <p v-if="!isOnSale" class="text-description">판매가 끝났어요.</p>
+        <template v-else-if="!authStore.isLoggedIn">
+          <p class="text-description">로그인하면 상품 수량을 골라 구매할 수 있어요.</p>
+          <BaseButton @click="router.push({ name: 'login', query: { redirect: route.fullPath } })">
+            로그인하고 구매하기
+          </BaseButton>
+        </template>
+        <p v-else-if="quotaLoading && quotas === null" role="status">
+          구매 가능 수량을 확인하는 중이에요.
+        </p>
+        <div v-else-if="quotaErrorMessage && quotas === null" class="error">
+          <BaseAlert tone="error">
+            구매 가능 수량을 불러오지 못했어요. {{ quotaErrorMessage }}
+          </BaseAlert>
+          <BaseButton variant="secondary" @click="loadQuotas">다시 시도</BaseButton>
+        </div>
+        <template v-else>
+          <p class="text-description">
+            구매하기를 누르면 확보할 수 있는 수량만 10분 동안 잡아 둬요. 그 안에 구매를 확정해
+            주세요.
+          </p>
+          <BaseAlert v-if="orderErrorMessage" tone="error">{{ orderErrorMessage }}</BaseAlert>
+          <div v-if="unreservedResult" class="unreserved">
+            <BaseAlert tone="error">선택한 상품을 하나도 확보하지 못했어요.</BaseAlert>
+            <ul>
+              <li v-for="item in unreservedResult" :key="item.productId">
+                {{ item.productName }} {{ item.unreservedQuantity }}개 ·
+                {{ UNRESERVED_REASON_LABEL[item.unreservedReason] ?? '확보하지 못함' }}
+              </li>
+            </ul>
+          </div>
+          <div class="order-summary">
+            <p>
+              <span>선택 {{ selectedCount }}개</span>
+              <strong>{{ formatPrice(selectedPrice) }}</strong>
+            </p>
+            <BaseButton :loading="ordering" :disabled="!selectedItems.length" @click="submitOrder">
+              구매하기
+            </BaseButton>
+          </div>
+        </template>
       </section>
     </template>
   </DefaultLayout>
@@ -246,6 +464,39 @@ h2 {
   height: 80px;
   object-fit: cover;
   border-radius: 12px;
+}
+.order-panel {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+.order-panel h2 {
+  margin-bottom: 0;
+}
+.unreserved {
+  display: grid;
+  gap: var(--space-2);
+}
+.unreserved ul {
+  padding-left: var(--space-5);
+  font: var(--font-meta);
+}
+.order-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  background: var(--color-white);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-card);
+}
+.order-summary p {
+  display: grid;
+  gap: var(--space-1);
+  font: var(--font-meta);
+}
+.order-summary strong {
+  font: var(--font-number-large);
 }
 @media (max-width: 640px) {
   .schedule {

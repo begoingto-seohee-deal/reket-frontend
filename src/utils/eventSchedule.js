@@ -2,6 +2,10 @@ import dayjs from 'dayjs'
 
 export const EVENT_TITLE_MAX_LENGTH = 150
 
+// 백엔드는 판매 시작 10분 전부터 일정 수정·이벤트 삭제를 막고(EVENT_UPDATE_RESTRICTED·EVENT_DELETE_RESTRICTED),
+// 새 판매 시작 시각도 지금부터 10분 뒤 이후여야 한다(INVALID_EVENT_START_AT).
+export const EVENT_SCHEDULE_LOCK_MINUTES = 10
+
 const MS_PER_MINUTE = 60 * 1000
 const MINUTES_PER_HOUR = 60
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
@@ -93,4 +97,10 @@ export function formatDuration(milliseconds) {
 // datetime-local 입력값(2026-12-17T00:00)을 서버 LocalDateTime 형식으로 바꾼다.
 export function toServerDateTime(value) {
   return dayjs(value).format('YYYY-MM-DDTHH:mm:ss')
+}
+
+// 서버 LocalDateTime(2026-12-17T00:00:00.123)을 datetime-local 입력값(2026-12-17T00:00)으로 바꾼다.
+// 둘 다 서버 시간대 기준의 벽시계 시각이라 시간대 변환 없이 분 단위까지만 남긴다.
+export function toInputDateTime(value) {
+  return value ? dayjs(value).format('YYYY-MM-DDTHH:mm') : ''
 }
