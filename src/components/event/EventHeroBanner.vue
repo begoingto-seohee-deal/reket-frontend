@@ -266,6 +266,13 @@ h1 mark {
   .mascot {
     display: none;
   }
+  /* 마스코트가 없으면 큰 초록 원이 글자와 겹치므로 오른쪽 아래 모서리의 작은 장식으로 줄인다. */
+  .blob-green {
+    width: 160px;
+    height: 160px;
+    right: -40px;
+    bottom: -90px;
+  }
 }
 
 @media (max-width: 680px) {
