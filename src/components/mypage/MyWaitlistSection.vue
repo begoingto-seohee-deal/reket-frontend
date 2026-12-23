@@ -1,10 +1,11 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { Minus, Plus, RefreshCw } from 'lucide-vue-next'
+import { RefreshCw } from 'lucide-vue-next'
 import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
+import QuantityStepper from '@/components/common/QuantityStepper.vue'
 import EventThumbnail from '@/components/event/EventThumbnail.vue'
 import chachaGreen from '@/assets/images/chacha-green.png'
 import { getProduct } from '@/api/product'
@@ -121,10 +122,6 @@ function closeAction() {
 }
 
 const maxNextQuantity = computed(() => (actionTarget.value?.remainingQuantity ?? 1) - 1)
-
-function changeNextQuantity(delta) {
-  nextQuantity.value = Math.min(maxNextQuantity.value, Math.max(1, nextQuantity.value + delta))
-}
 
 function productName(productId) {
   return products[productId]?.name ?? `상품 #${productId}`
@@ -280,25 +277,14 @@ defineExpose({ refresh: fetchWaitlists })
           {{ productName(actionTarget.productId) }}의 남은 대기 수량을 줄여요. 지금 순번은 그대로
           유지돼요.
         </p>
-        <div class="stepper" role="group" aria-label="변경할 수량">
-          <button
-            type="button"
-            aria-label="1개 줄이기"
-            :disabled="nextQuantity <= 1 || isSubmitting"
-            @click="changeNextQuantity(-1)"
-          >
-            <Minus :size="18" aria-hidden="true" />
-          </button>
-          <output aria-live="polite">{{ nextQuantity }}개</output>
-          <button
-            type="button"
-            aria-label="1개 늘리기"
-            :disabled="nextQuantity >= maxNextQuantity || isSubmitting"
-            @click="changeNextQuantity(1)"
-          >
-            <Plus :size="18" aria-hidden="true" />
-          </button>
-        </div>
+        <QuantityStepper
+          v-model="nextQuantity"
+          class="stepper"
+          label="변경할 수량"
+          :min="1"
+          :max="maxNextQuantity"
+          :disabled="isSubmitting"
+        />
         <p class="hint">
           현재 {{ actionTarget.remainingQuantity }}개 → {{ nextQuantity }}개 (늘리려면 새로 신청해
           주세요)
@@ -520,33 +506,7 @@ defineExpose({ refresh: fetchWaitlists })
 }
 
 .stepper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
   margin: 18px 0 var(--space-2);
-}
-
-.stepper button {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  background: var(--color-sky);
-  display: grid;
-  place-items: center;
-  color: var(--color-navy);
-}
-
-.stepper button:disabled {
-  color: var(--color-navy-faint);
-  cursor: not-allowed;
-}
-
-.stepper output {
-  min-width: 72px;
-  text-align: center;
-  font: var(--font-number-large);
-  color: var(--color-navy);
 }
 
 .hint {

@@ -15,6 +15,11 @@ export function formatDate(value) {
   return date.isValid() ? date.format('YYYY.MM.DD') : ''
 }
 
+// 금액을 "9,000원" 형식으로 보여준다.
+export function formatPrice(value) {
+  return `${Number(value ?? 0).toLocaleString('ko-KR')}원`
+}
+
 const pad = (value) => String(value).padStart(2, '0')
 
 // 남은 시간을 "1일 05:59:59" 또는 "05:59:59" 형식으로 보여준다.

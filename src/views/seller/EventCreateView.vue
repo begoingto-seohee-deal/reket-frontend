@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { useRoute, useRouter } from 'vue-router'
 import { Check, Link, Pencil, Sparkles, Store } from 'lucide-vue-next'
@@ -9,15 +9,17 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ImageUrlDialog from '@/components/seller/ImageUrlDialog.vue'
 import SellerBreadcrumb from '@/components/seller/SellerBreadcrumb.vue'
 import SellerImage from '@/components/seller/SellerImage.vue'
-import { createEvent } from '@/api/event'
+import { createEvent, getEvent, updateEvent } from '@/api/event'
 import { getMyStores } from '@/api/store'
 import { parseServerDateTime, useServerClock } from '@/composables/useServerClock'
 import { getApiErrorCode, getApiErrorMessage } from '@/utils/apiError'
 import {
   EVENT_SCHEDULE_FIELDS,
+  EVENT_SCHEDULE_LOCK_MINUTES,
   EVENT_TITLE_MAX_LENGTH,
   formatDuration,
   getSchedulePhases,
+  toInputDateTime,
   toServerDateTime,
   validateEventSchedule,
 } from '@/utils/eventSchedule'
@@ -30,9 +32,20 @@ const route = useRoute()
 const router = useRouter()
 const { now, serverZone } = useServerClock()
 
+// /seller/events/:eventId/edit 이면 같은 화면을 이벤트 수정에 쓴다.
+const editingEventId = computed(() => {
+  if (route.params.eventId === undefined) return null
+  const value = Number(route.params.eventId)
+  return Number.isInteger(value) && value > 0 ? value : 0
+})
+const isEdit = computed(() => editingEventId.value !== null)
+
 const stores = ref([])
 const isLoadingStores = ref(true)
 const loadErrorMessage = ref('')
+const isEventMissing = ref(false)
+// 수정 전 값. 바뀐 항목만 보내고, 판매 시작이 가까운지 판단하는 데 쓴다.
+const originalEvent = ref(null)
 
 const form = reactive({
   storeId: null,
@@ -61,25 +74,37 @@ const titleError = computed(() => {
 const imageUrlError = computed(() => validateImageUrl(form.imageUrl))
 
 // 백엔드는 판매 시작 10분 전부터 일정 수정·삭제를 막고(EVENT_UPDATE_RESTRICTED), 상품은 판매 시작 전에만 등록할 수 있다.
-// 그보다 가까운 시작 시각으로 등록하면 상품도 일정도 바꿀 수 없는 이벤트가 열린다. 등록 API에는 이 검사가 없어
-// 수정 API(INVALID_EVENT_START_AT)와 같은 기준으로 화면에서 막는다. 서버가 입력 시각을 서버 시간대로 해석하므로 서버 보정 시각으로 비교한다.
-const MIN_START_LEAD_MINUTES = 10
+// 그보다 가까운 시작 시각으로 등록하면 상품도 일정도 바꿀 수 없는 이벤트가 열리므로, 등록·수정 모두
+// 새 시작 시각은 지금부터 10분 뒤 이후여야 한다(INVALID_EVENT_START_AT). 서버가 입력 시각을 서버 시간대로 해석하므로 서버 보정 시각으로 비교한다.
 const MS_PER_MINUTE = 60 * 1000
 // 입력은 분 단위라, 가장 이른 시작 시각을 다음 분으로 올려 고를 수 있는 최솟값과 검사 기준을 맞춘다.
 const earliestStartAtMs = computed(
   () =>
-    Math.ceil((now.value + MIN_START_LEAD_MINUTES * MS_PER_MINUTE) / MS_PER_MINUTE) * MS_PER_MINUTE,
+    Math.ceil((now.value + EVENT_SCHEDULE_LOCK_MINUTES * MS_PER_MINUTE) / MS_PER_MINUTE) *
+    MS_PER_MINUTE,
+)
+// 수정 중인 이벤트의 판매 시작이 10분 안으로 다가오면 일정은 바꿀 수 없고 제목·설명·이미지만 바꿀 수 있다.
+const isScheduleLocked = computed(() => {
+  if (!originalEvent.value) return false
+  const startAtMs = parseServerDateTime(originalEvent.value.startAt).valueOf()
+  return now.value >= startAtMs - EVENT_SCHEDULE_LOCK_MINUTES * MS_PER_MINUTE
+})
+const isStartAtChanged = computed(
+  () => !originalEvent.value || form.startAt !== toInputDateTime(originalEvent.value.startAt),
 )
 const startAtTooSoonIssue = computed(() => {
-  if (!form.startAt || parseServerDateTime(form.startAt).valueOf() >= earliestStartAtMs.value)
-    return null
+  if (!form.startAt || !isStartAtChanged.value) return null
+  if (parseServerDateTime(form.startAt).valueOf() >= earliestStartAtMs.value) return null
   return {
     field: 'startAt',
     kind: 'too-soon',
-    message: `판매 시작은 지금부터 ${MIN_START_LEAD_MINUTES}분 이후로 정해 주세요.`,
+    message: `판매 시작은 지금부터 ${EVENT_SCHEDULE_LOCK_MINUTES}분 이후로 정해 주세요.`,
   }
 })
-const scheduleIssue = computed(() => startAtTooSoonIssue.value ?? validateEventSchedule(form))
+// 일정을 바꿀 수 없는 상태에서는 일정을 보내지 않으므로 검사하지 않는다.
+const scheduleIssue = computed(() =>
+  isScheduleLocked.value ? null : (startAtTooSoonIssue.value ?? validateEventSchedule(form)),
+)
 
 // 이른 시작 시각과 순서 오류는 입력하는 즉시 알려주고, 빈 칸은 제출을 시도한 뒤에 알려준다.
 const visibleScheduleIssue = computed(() => {
@@ -130,17 +155,49 @@ function isScheduleFieldInvalid(key) {
 async function loadStores() {
   isLoadingStores.value = true
   loadErrorMessage.value = ''
+  isEventMissing.value = false
+  originalEvent.value = null
+  hasRevertedSchedule.value = false
   try {
+    if (isEdit.value) {
+      await loadEditingEvent()
+      return
+    }
     stores.value = await getMyStores()
     // 이벤트 관리에서 고른 상점을 미리 선택한다. 내 상점이 아니면 첫 상점을 고른다.
     const queryStoreId = Number(route.query.storeId)
     const preselected = stores.value.find((store) => store.storeId === queryStoreId)
     form.storeId = (preselected ?? stores.value[0])?.storeId ?? null
   } catch (error) {
-    loadErrorMessage.value = getApiErrorMessage(error)
+    if (getApiErrorCode(error) === 'EVENT_NOT_FOUND') isEventMissing.value = true
+    else loadErrorMessage.value = getApiErrorMessage(error)
   } finally {
     isLoadingStores.value = false
   }
+}
+
+// 수정은 내 상점의 이벤트만 다룬다. 내 상점 목록에 없으면 찾을 수 없음으로 보여주고, 권한은 서버가 최종 검증한다.
+async function loadEditingEvent() {
+  if (!editingEventId.value) {
+    isEventMissing.value = true
+    return
+  }
+  const [detail, myStores] = await Promise.all([getEvent(editingEventId.value), getMyStores()])
+  stores.value = myStores.filter((store) => store.storeId === detail.storeId)
+  if (!stores.value.length) {
+    isEventMissing.value = true
+    return
+  }
+  originalEvent.value = detail
+  Object.assign(form, {
+    storeId: detail.storeId,
+    title: detail.title,
+    imageUrl: detail.imageUrl ?? '',
+    description: detail.description ?? '',
+    ...Object.fromEntries(
+      EVENT_SCHEDULE_FIELDS.map((field) => [field.key, toInputDateTime(detail[field.key])]),
+    ),
+  })
 }
 
 function clearScheduleServerError() {
@@ -148,8 +205,56 @@ function clearScheduleServerError() {
 }
 
 function goToEventManage() {
+  if (isEdit.value && originalEvent.value) {
+    router.push({ name: 'seller-event-detail', params: { eventId: editingEventId.value } })
+    return
+  }
   router.push({ name: 'seller-events', query: { storeId: form.storeId ?? undefined } })
 }
+
+function getChangedScheduleFields() {
+  const original = originalEvent.value
+  return EVENT_SCHEDULE_FIELDS.filter(
+    (field) => form[field.key] !== toInputDateTime(original[field.key]),
+  )
+}
+
+// 화면을 연 채 잠금 시각이 지나면 일정 칸은 고칠 수 없게 된다. 바꾼 일정이 말없이 빠지지 않도록
+// 그 순간 원래 값으로 되돌리고, 일정 칸 위 작은 안내로 알린다. 제목·설명·이미지는 그대로 저장할 수 있다.
+const hasRevertedSchedule = ref(false)
+watch(isScheduleLocked, (locked) => {
+  if (!locked || !originalEvent.value) return
+  const changedFields = getChangedScheduleFields()
+  if (!changedFields.length) return
+  for (const field of changedFields) {
+    form[field.key] = toInputDateTime(originalEvent.value[field.key])
+  }
+  hasRevertedSchedule.value = true
+})
+
+// 수정은 바뀐 항목만 보낸다. 바뀌지 않은 일정까지 보내면 판매 시작이 가까울 때 서버가 거절한다(EVENT_UPDATE_RESTRICTED).
+function toUpdatePayload() {
+  const original = originalEvent.value
+  const next = {
+    title: form.title.trim(),
+    description: form.description.trim(),
+    imageUrl: form.imageUrl.trim(),
+  }
+  const payload = Object.fromEntries(
+    Object.entries(next).filter(([key, value]) => value !== (original[key] ?? '')),
+  )
+  for (const field of getChangedScheduleFields()) {
+    payload[field.key] = toServerDateTime(form[field.key])
+  }
+  return payload
+}
+
+// 일정 관련 서버 오류는 판매 일정 카드에 보여준다.
+const SCHEDULE_ERROR_CODES = [
+  'INVALID_EVENT_PERIOD',
+  'INVALID_EVENT_START_AT',
+  'EVENT_UPDATE_RESTRICTED',
+]
 
 // 이벤트 등록은 상태 변경 요청이라 실패해도 자동으로 다시 보내지 않는다.
 async function handleSubmit() {
@@ -160,19 +265,26 @@ async function handleSubmit() {
 
   isSubmitting.value = true
   try {
-    await createEvent({
-      storeId: form.storeId,
-      title: form.title.trim(),
-      description: form.description.trim() || null,
-      imageUrl: form.imageUrl.trim() || null,
-      startAt: toServerDateTime(form.startAt),
-      endAt: toServerDateTime(form.endAt),
-      cancelDeadlineAt: toServerDateTime(form.cancelDeadlineAt),
-      allocationEndAt: toServerDateTime(form.allocationEndAt),
-    })
-    router.replace({ name: 'seller-events', query: { storeId: form.storeId } })
+    let eventId = editingEventId.value
+    if (isEdit.value) {
+      const payload = toUpdatePayload()
+      if (Object.keys(payload).length) await updateEvent(eventId, payload)
+    } else {
+      eventId = await createEvent({
+        storeId: form.storeId,
+        title: form.title.trim(),
+        description: form.description.trim() || null,
+        imageUrl: form.imageUrl.trim() || null,
+        startAt: toServerDateTime(form.startAt),
+        endAt: toServerDateTime(form.endAt),
+        cancelDeadlineAt: toServerDateTime(form.cancelDeadlineAt),
+        allocationEndAt: toServerDateTime(form.allocationEndAt),
+      })
+    }
+    // 등록 후에는 바로 상품을 추가할 수 있게 그 이벤트의 관리 화면으로 간다.
+    router.replace({ name: 'seller-event-detail', params: { eventId } })
   } catch (error) {
-    if (getApiErrorCode(error) === 'INVALID_EVENT_PERIOD') {
+    if (SCHEDULE_ERROR_CODES.includes(getApiErrorCode(error))) {
       scheduleServerError.value = getApiErrorMessage(error)
     } else {
       serverError.value = getApiErrorMessage(error)
@@ -182,25 +294,45 @@ async function handleSubmit() {
   }
 }
 
-onMounted(loadStores)
+watch(editingEventId, loadStores, { immediate: true })
 </script>
 
 <template>
   <SellerLayout>
     <div class="page">
       <SellerBreadcrumb
+        v-if="isEdit && originalEvent"
+        :parent="{
+          label: originalEvent.title,
+          to: { name: 'seller-event-detail', params: { eventId: originalEvent.eventId } },
+        }"
+        current="이벤트 수정"
+      />
+      <SellerBreadcrumb
+        v-else
         :parent="{
           label: '이벤트 관리',
           to: { name: 'seller-events', query: { storeId: form.storeId ?? undefined } },
         }"
-        current="이벤트 등록"
+        :current="isEdit ? '이벤트 수정' : '이벤트 등록'"
       />
 
-      <p v-if="isLoadingStores" role="status">상점 목록을 불러오는 중이에요.</p>
+      <p v-if="isLoadingStores" role="status">
+        {{ isEdit ? '이벤트 정보를 불러오는 중이에요.' : '상점 목록을 불러오는 중이에요.' }}
+      </p>
 
       <div v-else-if="loadErrorMessage" class="stack">
         <BaseAlert tone="error">{{ loadErrorMessage }}</BaseAlert>
         <BaseButton variant="secondary" @click="loadStores">다시 시도</BaseButton>
+      </div>
+
+      <div v-else-if="isEventMissing" class="stack">
+        <BaseAlert tone="info">
+          이벤트를 찾을 수 없어요. 삭제됐거나 내 상점의 이벤트가 아닐 수 있어요.
+        </BaseAlert>
+        <RouterLink :to="{ name: 'seller-events' }" class="text-link"
+          >이벤트 관리로 가기</RouterLink
+        >
       </div>
 
       <div v-else-if="!stores.length" class="stack">
@@ -250,7 +382,12 @@ onMounted(loadStores)
                 <Store :size="16" aria-hidden="true" />
                 판매할 상점 *
               </label>
-              <select id="event-store" v-model="form.storeId" class="store-select">
+              <select
+                id="event-store"
+                v-model="form.storeId"
+                class="store-select"
+                :disabled="isEdit"
+              >
                 <option v-for="store in stores" :key="store.storeId" :value="store.storeId">
                   {{ store.name }}
                 </option>
@@ -279,6 +416,14 @@ onMounted(loadStores)
               {{ scheduleStatus.label }}
             </span>
           </div>
+          <p v-if="isScheduleLocked" class="info-tip" role="status">
+            <span class="info-tip-mark" aria-hidden="true">!</span>
+            <span>
+              판매 시작 {{ EVENT_SCHEDULE_LOCK_MINUTES }}분 전부터는 일정을 바꿀 수 없어요{{
+                hasRevertedSchedule ? '. 바꾼 일정은 원래대로 되돌려 뒀어요' : ''
+              }}. 제목·설명·이미지는 수정할 수 있어요.
+            </span>
+          </p>
           <p class="schedule-guide">
             판매 시작 → 판매 종료 → 주문 취소 마감 → 재배정 마감 순서로 정해요. 상품은 이벤트를
             등록한 뒤에 추가하고, 판매가 시작되면 상품의 가격·재고·1인당 구매 한도는 바꿀 수 없어요.
@@ -322,7 +467,8 @@ onMounted(loadStores)
                 v-model="form[field.key]"
                 class="datetime"
                 type="datetime-local"
-                :min="field.key === 'startAt' ? minStartAt : undefined"
+                :min="field.key === 'startAt' && isStartAtChanged ? minStartAt : undefined"
+                :disabled="isScheduleLocked"
                 :aria-invalid="isScheduleFieldInvalid(field.key)"
                 :aria-describedby="`event-${field.key}-tip`"
                 @input="clearScheduleServerError"
@@ -358,7 +504,9 @@ onMounted(loadStores)
           <BaseButton variant="secondary" :disabled="isSubmitting" @click="goToEventManage">
             취소
           </BaseButton>
-          <BaseButton type="submit" :loading="isSubmitting">이벤트 등록하기</BaseButton>
+          <BaseButton type="submit" :loading="isSubmitting">
+            {{ isEdit ? '수정 내용 저장' : '이벤트 등록하기' }}
+          </BaseButton>
         </div>
 
         <ImageUrlDialog
