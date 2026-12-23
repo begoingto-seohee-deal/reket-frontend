@@ -34,6 +34,8 @@ const isLoading = ref(false)
 const loadErrorMessage = ref('')
 const noticeMessage = ref('')
 const noticeTone = ref('success')
+// 확정으로 생긴 주문. 안내 문구 옆에 주문 상세 링크를 보여준다.
+const confirmedOrderId = ref(null)
 let latestRequestId = 0
 
 async function fetchAllocations() {
@@ -85,6 +87,7 @@ function productName(productId) {
 function changeStatus(nextStatus) {
   if (status.value === nextStatus) return
   noticeMessage.value = ''
+  confirmedOrderId.value = null
   status.value = nextStatus
   page.value = 1
 }
@@ -179,9 +182,11 @@ async function submitAction() {
   const name = productName(allocation.productId)
   isSubmitting.value = true
   actionErrorMessage.value = ''
+  confirmedOrderId.value = null
   try {
     if (actionType.value === 'confirm') {
-      await confirmAllocation(allocation.allocationId)
+      const result = await confirmAllocation(allocation.allocationId)
+      confirmedOrderId.value = result.orderId ?? null
       noticeMessage.value = `${name} ${allocation.quantity}개 구매를 확정했어요.`
     } else {
       await rejectAllocation(allocation.allocationId)
@@ -237,9 +242,16 @@ function resolvedText(allocation) {
       </div>
     </div>
 
-    <BaseAlert v-if="noticeMessage" :tone="noticeTone" class="notice">{{
-      noticeMessage
-    }}</BaseAlert>
+    <BaseAlert v-if="noticeMessage" :tone="noticeTone" class="notice">
+      {{ noticeMessage }}
+      <RouterLink
+        v-if="confirmedOrderId"
+        :to="{ name: 'order-detail', params: { orderId: confirmedOrderId } }"
+        class="notice-link"
+      >
+        주문 보기
+      </RouterLink>
+    </BaseAlert>
 
     <div v-if="loadErrorMessage" class="state">
       <BaseAlert tone="error">{{ loadErrorMessage }}</BaseAlert>
@@ -431,6 +443,11 @@ function resolvedText(allocation) {
 
 .notice {
   margin-bottom: var(--space-4);
+}
+
+.notice-link {
+  margin-left: var(--space-2);
+  font-weight: 700;
 }
 
 .list {

@@ -11,7 +11,14 @@ import { useAuthStore } from '@/stores/useAuthStore'
 
 const route = useRoute()
 const authStore = useAuthStore()
+const orderSection = ref(null)
 const waitlistSection = ref(null)
+
+// 배정을 확정하면 새 주문이 생기고, 거절·확정하면 같은 상품의 대기가 바뀐다. 두 목록을 함께 다시 불러온다.
+function refreshAfterAllocationChange() {
+  orderSection.value?.refresh()
+  waitlistSection.value?.refresh()
+}
 </script>
 
 <template>
@@ -31,8 +38,8 @@ const waitlistSection = ref(null)
 
     <template v-else>
       <MyInfoSection />
-      <MyOrderSection />
-      <MyAllocationSection @changed="waitlistSection?.refresh()" />
+      <MyOrderSection ref="orderSection" />
+      <MyAllocationSection @changed="refreshAfterAllocationChange" />
       <MyWaitlistSection ref="waitlistSection" />
     </template>
   </DefaultLayout>
