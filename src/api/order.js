@@ -8,13 +8,14 @@ import client from './client'
 // - 200: 같은 키로 다시 요청하면 처음 만든 주문을 돌려준다. 이때 items는 확보된 상품만 담기므로
 //   미확보 수량은 보낸 수량과 비교해 계산한다. (회의록 2026-12-22)
 // 에러: 400 INVALID_INPUT·IDEMPOTENCY_KEY_REQUIRED·DUPLICATE_ORDER_ITEM·INVALID_ORDER_ITEM,
-//   404 EVENT_NOT_FOUND·PRODUCT_NOT_FOUND, 409 EVENT_NOT_ON_SALE·IDEMPOTENCY_KEY_CONFLICT
+//   404 EVENT_NOT_FOUND·PRODUCT_NOT_FOUND, 409 EVENT_NOT_ON_SALE·IDEMPOTENCY_KEY_CONFLICT,
+//   503 SERVICE_UNAVAILABLE(접속 대기열 입장 확인 실패. client.js가 같은 키로 최대 2회 자동 재시도)
 export function createOrder(eventId, items, idempotencyKey) {
   return client
     .post(
       `/api/v1/events/${eventId}/orders`,
       { items },
-      { headers: { 'Idempotency-Key': idempotencyKey } },
+      { headers: { 'Idempotency-Key': idempotencyKey }, retryOnServiceUnavailable: true },
     )
     .then((response) => response.data.data)
 }
