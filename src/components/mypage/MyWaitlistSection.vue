@@ -484,7 +484,9 @@ defineExpose({ refresh: fetchWaitlists })
 }
 
 .empty img {
-  width: 110px;
+  /* 섹션마다 쓰는 캐릭터 그림의 가로세로 비율이 달라서, 폭이 아니라 높이를 맞춘다. */
+  width: auto;
+  height: 100px;
 }
 
 .home-link {

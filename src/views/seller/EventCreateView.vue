@@ -824,6 +824,13 @@ textarea:focus {
   font-variant-numeric: tabular-nums;
 }
 
+/* 잠긴 일정은 흰 입력칸과 구분되게 흐리게 보여 줘서, 안내 팁을 읽기 전에도 바꿀 수 없다는 걸 알 수 있게 한다. */
+.datetime:disabled {
+  background: var(--color-cream-deep);
+  color: var(--color-navy-faint);
+  cursor: not-allowed;
+}
+
 .tip {
   flex: 1 1 180px;
   font-size: 12px;
