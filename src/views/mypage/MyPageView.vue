@@ -1,6 +1,8 @@
 <script setup>
+import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
+import MyAllocationSection from '@/components/mypage/MyAllocationSection.vue'
 import MyInfoSection from '@/components/mypage/MyInfoSection.vue'
 import MyOrderSection from '@/components/mypage/MyOrderSection.vue'
 import MyWaitlistSection from '@/components/mypage/MyWaitlistSection.vue'
@@ -9,6 +11,14 @@ import { useAuthStore } from '@/stores/useAuthStore'
 
 const route = useRoute()
 const authStore = useAuthStore()
+const orderSection = ref(null)
+const waitlistSection = ref(null)
+
+// 배정을 확정하면 새 주문이 생기고, 거절·확정하면 같은 상품의 대기가 바뀐다. 두 목록을 함께 다시 불러온다.
+function refreshAfterAllocationChange() {
+  orderSection.value?.refresh()
+  waitlistSection.value?.refresh()
+}
 </script>
 
 <template>
@@ -18,7 +28,9 @@ const authStore = useAuthStore()
     <!-- 비로그인 진입은 라우트 가드(requiresAuth)가 막고, 화면에 있는 동안 세션이 끝난 경우에만 이 안내가 보인다. -->
     <section v-if="!authStore.isLoggedIn" class="login-required">
       <img :src="chachaPink" alt="" />
-      <p class="text-description">로그인하면 내 정보와 주문, 대기 신청을 볼 수 있어요.</p>
+      <p class="text-description">
+        로그인하면 내 정보와 주문, 대기 신청, 배정 내역을 볼 수 있어요.
+      </p>
       <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="login-link">
         로그인하기
       </RouterLink>
@@ -26,8 +38,9 @@ const authStore = useAuthStore()
 
     <template v-else>
       <MyInfoSection />
-      <MyOrderSection />
-      <MyWaitlistSection />
+      <MyOrderSection ref="orderSection" />
+      <MyAllocationSection @changed="refreshAfterAllocationChange" />
+      <MyWaitlistSection ref="waitlistSection" />
     </template>
   </DefaultLayout>
 </template>

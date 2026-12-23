@@ -71,6 +71,9 @@ function orderTimeText(order) {
   if (order.status === ORDER_STATUS.CANCELLED) return `${formatDate(order.cancelledAt)} 취소`
   return `${formatDate(order.reservedAt)} 주문`
 }
+
+// 마이페이지에서 배정을 확정하면 새 주문이 생겨, 마이페이지가 이 목록을 다시 불러오게 한다.
+defineExpose({ refresh: fetchOrders })
 </script>
 
 <template>
