@@ -175,6 +175,12 @@ watch(
   { immediate: true },
 )
 
+// 회원 탈퇴 직후에는 history state로 완료를 전달받아 한 번만 안내한다. 새로고침하면 다시 보이지 않게 state를 지운다.
+const isWithdrawnNoticeVisible = ref(Boolean(window.history.state?.withdrawn))
+if (isWithdrawnNoticeVisible.value) {
+  window.history.replaceState({ ...window.history.state, withdrawn: undefined }, '')
+}
+
 onMounted(() => {
   fetchCategories()
   fetchHeroEvent()
@@ -188,6 +194,9 @@ onBeforeUnmount(() => {
 
 <template>
   <DefaultLayout>
+    <BaseAlert v-if="isWithdrawnNoticeVisible" tone="success" class="withdrawn-notice">
+      회원 탈퇴가 완료됐어요. 그동안 RE:KET을 이용해 주셔서 감사해요.
+    </BaseAlert>
     <EventHeroBanner :event="heroEvent" @countdown-end="handleHeroCountdownEnd" />
 
     <section class="event-section" aria-labelledby="event-section-title">
@@ -291,6 +300,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.withdrawn-notice {
+  margin-bottom: var(--space-4);
+}
+
 .event-section {
   margin-top: 52px;
 }

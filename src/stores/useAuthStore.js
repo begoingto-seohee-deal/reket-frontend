@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { login as requestLogin, logout as requestLogout } from '@/api/auth'
+import { withdraw as requestWithdraw } from '@/api/user'
 import {
   clearTokens,
   getRefreshToken,
@@ -33,10 +34,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // 탈퇴가 성공했을 때만 이 기기의 로그인 상태를 해제한다. 거절되면(비밀번호 불일치 등) 로그인 상태를 유지한다.
+  async function withdraw(password) {
+    await requestWithdraw({ password, refreshToken: getRefreshToken() ?? undefined })
+    clearSession()
+  }
+
   function clearSession() {
     clearTokens()
     isLoggedIn.value = false
   }
 
-  return { isLoggedIn, login, logout, clearSession }
+  return { isLoggedIn, login, logout, withdraw, clearSession }
 })
