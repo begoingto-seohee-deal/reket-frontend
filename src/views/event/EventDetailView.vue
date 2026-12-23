@@ -358,13 +358,13 @@ watch(isFinished, (finished) => {
       <p class="text-description">없거나 삭제된 이벤트예요. 다른 이벤트를 둘러볼까요?</p>
       <RouterLink to="/" class="home-link">메인으로 가기</RouterLink>
     </section>
-    <div v-else-if="errorMessage && !event" class="error">
+    <div v-else-if="errorMessage && !event" class="error-state">
       <BaseAlert tone="error">{{ errorMessage }}</BaseAlert>
       <BaseButton variant="secondary" @click="loadDetail">다시 시도</BaseButton>
     </div>
     <!-- 오픈 시각의 재조회 중이거나 실패해도 보고 있던 정보는 유지한다. -->
     <template v-else-if="event">
-      <div v-if="errorMessage" class="error refresh-error">
+      <div v-if="errorMessage" class="error-state refresh-error">
         <BaseAlert tone="error">최신 정보를 불러오지 못했어요. {{ errorMessage }}</BaseAlert>
         <BaseButton variant="secondary" @click="loadDetail">다시 시도</BaseButton>
       </div>
@@ -470,7 +470,7 @@ watch(isFinished, (finished) => {
         <p v-else-if="quotaLoading && quotas === null" role="status">
           구매 가능 수량을 확인하는 중이에요.
         </p>
-        <div v-else-if="quotaErrorMessage && quotas === null" class="error">
+        <div v-else-if="quotaErrorMessage && quotas === null" class="error-state">
           <BaseAlert tone="error">
             구매 가능 수량을 불러오지 못했어요. {{ quotaErrorMessage }}
           </BaseAlert>
@@ -579,7 +579,7 @@ watch(isFinished, (finished) => {
   font: var(--font-action);
   text-decoration: none;
 }
-.error,
+.error-state,
 .summary,
 .product-info {
   display: grid;
@@ -660,7 +660,7 @@ h2 {
 }
 .products li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
   background: var(--color-white);
   padding: 20px;

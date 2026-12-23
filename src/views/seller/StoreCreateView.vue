@@ -72,7 +72,7 @@ onMounted(loadCategories)
       />
 
       <p v-if="isLoadingCategories" role="status">카테고리를 불러오는 중이에요.</p>
-      <div v-else-if="loadErrorMessage" class="error">
+      <div v-else-if="loadErrorMessage" class="error-state">
         <BaseAlert tone="error">{{ loadErrorMessage }}</BaseAlert>
         <BaseButton variant="secondary" @click="loadCategories">다시 시도</BaseButton>
       </div>
@@ -97,7 +97,7 @@ onMounted(loadCategories)
   gap: var(--space-5);
 }
 
-.error {
+.error-state {
   display: grid;
   justify-items: start;
   gap: var(--space-3);

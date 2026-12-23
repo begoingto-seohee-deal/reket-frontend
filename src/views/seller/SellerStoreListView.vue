@@ -76,7 +76,7 @@ onMounted(loadStores)
 
       <p v-if="isLoading" role="status">상점 목록을 불러오는 중이에요.</p>
 
-      <div v-else-if="errorMessage" class="error">
+      <div v-else-if="errorMessage" class="error-state">
         <BaseAlert tone="error">{{ errorMessage }}</BaseAlert>
         <BaseButton variant="secondary" @click="loadStores">다시 시도</BaseButton>
       </div>
@@ -182,7 +182,7 @@ onMounted(loadStores)
   text-decoration: none;
 }
 
-.error {
+.error-state {
   display: grid;
   justify-items: start;
   gap: var(--space-3);

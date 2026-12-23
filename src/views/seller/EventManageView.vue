@@ -151,7 +151,7 @@ onMounted(loadStores)
 
       <p v-if="isLoadingStores" role="status">상점 목록을 불러오는 중이에요.</p>
 
-      <div v-else-if="storesErrorMessage" class="error">
+      <div v-else-if="storesErrorMessage" class="error-state">
         <BaseAlert tone="error">{{ storesErrorMessage }}</BaseAlert>
         <BaseButton variant="secondary" @click="loadStores">다시 시도</BaseButton>
       </div>
@@ -232,7 +232,7 @@ onMounted(loadStores)
           </div>
 
           <p v-if="isLoadingEvents" role="status">이벤트를 불러오는 중이에요.</p>
-          <div v-else-if="eventsErrorMessage" class="error">
+          <div v-else-if="eventsErrorMessage" class="error-state">
             <BaseAlert tone="error">{{ eventsErrorMessage }}</BaseAlert>
             <BaseButton variant="secondary" @click="loadEvents">다시 시도</BaseButton>
           </div>
@@ -307,7 +307,7 @@ onMounted(loadStores)
   line-height: var(--leading-title);
 }
 
-.error {
+.error-state {
   display: grid;
   justify-items: start;
   gap: var(--space-3);
