@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { login as requestLogin, logout as requestLogout } from '@/api/auth'
+import { withdraw as requestWithdraw } from '@/api/user'
 import {
   clearTokens,
   getRefreshToken,
@@ -33,10 +34,17 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // 탈퇴 요청만 보낸다. 이 기기의 Refresh 토큰을 함께 보내 서버가 바로 폐기하게 한다.
+  // 로그인 상태 해제(clearSession)는 부르는 쪽이 화면을 옮긴 뒤에 한다. 먼저 해제하면 보고 있던
+  // 로그인 전용 화면이 이동 전에 로그인 안내로 바뀌어 깜박인다. (PR #52 리뷰)
+  async function withdraw(password) {
+    await requestWithdraw({ password, refreshToken: getRefreshToken() ?? undefined })
+  }
+
   function clearSession() {
     clearTokens()
     isLoggedIn.value = false
   }
 
-  return { isLoggedIn, login, logout, clearSession }
+  return { isLoggedIn, login, logout, withdraw, clearSession }
 })

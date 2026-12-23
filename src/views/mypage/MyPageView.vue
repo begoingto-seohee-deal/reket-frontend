@@ -6,6 +6,7 @@ import MyAllocationSection from '@/components/mypage/MyAllocationSection.vue'
 import MyInfoSection from '@/components/mypage/MyInfoSection.vue'
 import MyOrderSection from '@/components/mypage/MyOrderSection.vue'
 import MyWaitlistSection from '@/components/mypage/MyWaitlistSection.vue'
+import WithdrawDialog from '@/components/mypage/WithdrawDialog.vue'
 import chachaPink from '@/assets/images/chacha-pink.png'
 import { useAuthStore } from '@/stores/useAuthStore'
 
@@ -13,6 +14,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 const orderSection = ref(null)
 const waitlistSection = ref(null)
+const isWithdrawOpen = ref(false)
 
 // 배정을 확정하면 새 주문이 생기고, 거절·확정하면 같은 상품의 대기가 바뀐다. 두 목록을 함께 다시 불러온다.
 function refreshAfterAllocationChange() {
@@ -41,6 +43,12 @@ function refreshAfterAllocationChange() {
       <MyOrderSection ref="orderSection" />
       <MyAllocationSection @changed="refreshAfterAllocationChange" />
       <MyWaitlistSection ref="waitlistSection" />
+      <div class="account-actions">
+        <button type="button" class="withdraw-button" @click="isWithdrawOpen = true">
+          회원 탈퇴
+        </button>
+      </div>
+      <WithdrawDialog :open="isWithdrawOpen" @close="isWithdrawOpen = false" />
     </template>
   </DefaultLayout>
 </template>
@@ -48,6 +56,24 @@ function refreshAfterAllocationChange() {
 <style scoped>
 .title {
   margin: var(--space-3) 0 var(--space-6);
+}
+
+/* 자주 쓰는 기능이 아니라 눈에 띄지 않게 맨 아래 오른쪽에 작은 글자 버튼으로 둔다. */
+.account-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-6);
+}
+
+.withdraw-button {
+  font: var(--font-meta);
+  color: var(--color-navy-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.withdraw-button:hover {
+  color: var(--color-navy);
 }
 
 .login-required {
