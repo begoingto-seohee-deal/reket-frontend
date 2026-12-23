@@ -34,10 +34,11 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // 탈퇴가 성공했을 때만 이 기기의 로그인 상태를 해제한다. 거절되면(비밀번호 불일치 등) 로그인 상태를 유지한다.
+  // 탈퇴 요청만 보낸다. 이 기기의 Refresh 토큰을 함께 보내 서버가 바로 폐기하게 한다.
+  // 로그인 상태 해제(clearSession)는 부르는 쪽이 화면을 옮긴 뒤에 한다. 먼저 해제하면 보고 있던
+  // 로그인 전용 화면이 이동 전에 로그인 안내로 바뀌어 깜박인다. (PR #52 리뷰)
   async function withdraw(password) {
     await requestWithdraw({ password, refreshToken: getRefreshToken() ?? undefined })
-    clearSession()
   }
 
   function clearSession() {

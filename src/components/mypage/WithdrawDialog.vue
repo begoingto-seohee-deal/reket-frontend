@@ -56,6 +56,7 @@ function handleError(error) {
 }
 
 // 탈퇴는 되돌릴 수 없어 자동으로 다시 보내지 않는다. 성공하면 메인 화면에서 완료를 안내한다.
+// 메인으로 먼저 옮긴 뒤 로그인 상태를 해제해, 마이페이지가 로그인 안내로 바뀌며 깜박이지 않게 한다. (PR #52 리뷰)
 async function submit() {
   if (isSubmitting.value) return
   passwordError.value = ''
@@ -68,11 +69,17 @@ async function submit() {
   isSubmitting.value = true
   try {
     await authStore.withdraw(password.value)
-    password.value = ''
-    await router.replace({ name: 'event-list', state: { withdrawn: true } })
   } catch (error) {
     handleError(error)
+    isSubmitting.value = false
+    return
+  }
+  password.value = ''
+  try {
+    await router.replace({ name: 'event-list', state: { withdrawn: true } })
   } finally {
+    // 이동이 실패해도 서버에서는 이미 탈퇴됐으므로 이 기기의 로그인 상태는 반드시 해제한다.
+    authStore.clearSession()
     isSubmitting.value = false
   }
 }
