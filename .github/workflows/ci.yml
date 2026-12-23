@@ -1,5 +1,7 @@
 # PR·push마다 lint·포맷·빌드를 검사한다 (WBS 9.8, #50).
-# dev·main push에서 검사를 통과하면 이미지를 GHCR에 올리고 운영 서버의 web을 교체한다. PR에서는 check만 돈다.
+# dev push에서 검사를 통과하면 이미지를 GHCR에 올리고 운영 서버의 web을 교체한다.
+# 개발 중에는 dev만 배포한다. main은 아직 초기 커밋이라 main 배포를 켜 두면 운영이 옛 버전으로 덮일 수 있다.
+# 발표 전에 배포 브랜치를 main으로 바꾼다(image job의 if). PR과 main push에서는 check만 돈다.
 # 운영 compose·Caddy와 서버 동기화는 백엔드 레포(reket-backend #99)가 맡는다.
 name: CI
 
@@ -51,7 +53,7 @@ jobs:
   image:
     name: image (GHCR push)
     needs: check
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
