@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { LogIn, LogOut, Search, Store, UserRound } from 'lucide-vue-next'
 import chachaPink from '@/assets/images/chacha-pink.png'
+import NotificationMenu from '@/components/notification/NotificationMenu.vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 
 const route = useRoute()
@@ -65,6 +66,7 @@ async function handleLogout() {
 
         <nav class="nav" aria-label="사용자 메뉴">
           <template v-if="authStore.isLoggedIn">
+            <NotificationMenu />
             <RouterLink :to="{ name: 'mypage' }" class="nav-button">
               <UserRound :size="18" aria-hidden="true" />
               마이페이지
