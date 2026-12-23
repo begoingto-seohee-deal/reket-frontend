@@ -146,3 +146,32 @@ a {
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
+
+/* 실패가 아니라 "알아두면 좋은 이유"를 알리는 작은 안내. 크림 면 + 핑크 동그라미 느낌표(!)를 앞에 둔다. */
+.info-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-input);
+  background: var(--color-cream);
+  color: var(--color-navy);
+  font: var(--font-meta);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 핑크 면 위의 글자는 대비를 위해 남색을 쓴다. */
+.info-tip-mark {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-red);
+  color: var(--color-navy);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}

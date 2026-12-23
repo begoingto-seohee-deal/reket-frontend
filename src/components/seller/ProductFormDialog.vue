@@ -119,6 +119,17 @@ function close() {
     @close="close"
   >
     <form :id="formId" class="form" novalidate @submit.prevent="handleSubmit">
+      <p v-if="isPriceLocked" class="info-tip" role="status">
+        <span class="info-tip-mark" aria-hidden="true">!</span>
+        <span>
+          {{
+            hasRevertedLockedValues
+              ? '판매가 시작돼 바꾼 가격·구매 한도·재고는 원래대로 되돌려 뒀어요.'
+              : '판매가 시작돼 가격·구매 한도·재고는 바꿀 수 없어요.'
+          }}
+          이름·설명·이미지는 수정할 수 있어요.
+        </span>
+      </p>
       <BaseInput
         v-model="form.name"
         label="상품 이름 *"
@@ -154,14 +165,6 @@ function close() {
           :error="visibleErrors.initialStock"
         />
       </div>
-      <p v-if="isPriceLocked" class="lock-tip" role="status">
-        {{
-          hasRevertedLockedValues
-            ? '판매가 시작돼 바꾼 가격·구매 한도·재고는 원래대로 되돌렸어요.'
-            : '판매가 시작돼 가격·구매 한도·재고는 바꿀 수 없어요.'
-        }}
-        이름·설명·이미지는 수정할 수 있어요.
-      </p>
       <BaseInput
         v-model="form.imageUrl"
         label="이미지 주소"
@@ -195,28 +198,6 @@ function close() {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
   align-items: start;
-}
-
-/* 에러 문구와 같이 붉은 점 + 남색 글자로 보여준다. 붉은 글자는 흰 배경에서 대비가 낮다. */
-.lock-tip {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: calc(-1 * var(--space-2));
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.45;
-  color: var(--color-navy);
-}
-
-.lock-tip::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  margin-top: 5px;
-  border-radius: 50%;
-  background: var(--color-red);
-  flex-shrink: 0;
 }
 
 .textarea-field {

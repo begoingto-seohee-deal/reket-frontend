@@ -416,6 +416,14 @@ watch(editingEventId, loadStores, { immediate: true })
               {{ scheduleStatus.label }}
             </span>
           </div>
+          <p v-if="isScheduleLocked" class="info-tip" role="status">
+            <span class="info-tip-mark" aria-hidden="true">!</span>
+            <span>
+              판매 시작 {{ EVENT_SCHEDULE_LOCK_MINUTES }}분 전부터는 일정을 바꿀 수 없어요{{
+                hasRevertedSchedule ? '. 바꾼 일정은 원래대로 되돌려 뒀어요' : ''
+              }}. 제목·설명·이미지는 수정할 수 있어요.
+            </span>
+          </p>
           <p class="schedule-guide">
             판매 시작 → 판매 종료 → 주문 취소 마감 → 재배정 마감 순서로 정해요. 상품은 이벤트를
             등록한 뒤에 추가하고, 판매가 시작되면 상품의 가격·재고·1인당 구매 한도는 바꿀 수 없어요.
@@ -443,12 +451,6 @@ watch(editingEventId, loadStores, { immediate: true })
               </div>
             </div>
           </div>
-
-          <p v-if="isScheduleLocked" class="lock-tip" role="status">
-            판매 시작 {{ EVENT_SCHEDULE_LOCK_MINUTES }}분 전부터는 일정을 바꿀 수 없어요{{
-              hasRevertedSchedule ? '. 바꾼 일정은 원래대로 되돌렸어요' : ''
-            }}. 제목·설명·이미지는 수정할 수 있어요.
-          </p>
 
           <ol class="schedule-rows">
             <li
@@ -869,27 +871,6 @@ textarea:focus {
 }
 
 /* 에러 문구는 붉은 글자 대신 남색 글자 + 붉은 점으로 표시해 대비를 확보한다. */
-/* 에러 문구와 같이 붉은 점 + 남색 글자로 보여준다. 붉은 글자는 흰 배경에서 대비가 낮다. */
-.lock-tip {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.45;
-  color: var(--color-navy);
-}
-
-.lock-tip::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  margin-top: 5px;
-  border-radius: 50%;
-  background: var(--color-red);
-  flex-shrink: 0;
-}
-
 .field-error {
   display: flex;
   align-items: center;
