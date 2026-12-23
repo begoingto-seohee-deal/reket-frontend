@@ -23,6 +23,9 @@ const EVENT_PAGE_SIZE = 20
 const DEFAULT_STATUS = EVENT_STATUS.OPEN
 // 여러 카드의 카운트다운이 동시에 끝나도 목록은 한 번만 다시 조회한다.
 const COUNTDOWN_REFETCH_DELAY_MS = 1000
+// 응답이 빠를 때는 로딩 표시를 켰다 끄는 것이 오히려 깜박임으로 보이므로, 이 시간을 넘길 때만 로딩을 보여준다.
+const LOADING_INDICATOR_DELAY_MS = 200
+// 결과 수에 따라 페이지 길이와 푸터 위치가 달라지지 않도록 카드 한 줄과 안내 상자가 들어갈 높이를 확보한다.
 
 const route = useRoute()
 const router = useRouter()
@@ -70,15 +73,30 @@ async function fetchCategories() {
 
 const eventPage = ref(null)
 const isLoading = ref(false)
+// 조회가 LOADING_INDICATOR_DELAY_MS를 넘겨 화면에 로딩을 보여줘야 하는 상태
+const isLoadingSlow = ref(false)
+// 화면에 보이는 목록이 어떤 조건의 결과인지 함께 보관해, 조회 중에 탭·검색어만 바뀌어 보이는 불일치를 막는다.
+const loadedSummary = ref('')
 const errorMessage = ref('')
 let latestRequestId = 0
+let loadingIndicatorTimerId = null
+
+function buildResultSummary({ status, keyword }, count) {
+  const summary = `${EVENT_STATUS_LABEL[status]} 이벤트 ${count}개`
+  return keyword ? `${summary} · '${keyword}' 검색 결과` : summary
+}
 
 async function fetchEvents() {
   const requestId = ++latestRequestId
+  const condition = { ...searchCondition.value }
   isLoading.value = true
   errorMessage.value = ''
+  clearTimeout(loadingIndicatorTimerId)
+  loadingIndicatorTimerId = setTimeout(() => {
+    if (requestId === latestRequestId) isLoadingSlow.value = true
+  }, LOADING_INDICATOR_DELAY_MS)
   try {
-    const result = await getEvents({ ...searchCondition.value, size: EVENT_PAGE_SIZE })
+    const result = await getEvents({ ...condition, size: EVENT_PAGE_SIZE })
     // 조건을 빠르게 바꿨을 때 늦게 도착한 이전 응답이 화면을 덮지 않도록 한다.
     if (requestId !== latestRequestId) return
     // 직접 입력한 URL 등으로 마지막 페이지를 넘어서면 마지막 페이지로 옮긴다.
@@ -91,10 +109,15 @@ async function fetchEvents() {
       return
     }
     eventPage.value = result
+    loadedSummary.value = buildResultSummary(condition, result.totalElements)
   } catch (error) {
     if (requestId === latestRequestId) errorMessage.value = getApiErrorMessage(error)
   } finally {
-    if (requestId === latestRequestId) isLoading.value = false
+    if (requestId === latestRequestId) {
+      clearTimeout(loadingIndicatorTimerId)
+      isLoading.value = false
+      isLoadingSlow.value = false
+    }
   }
 }
 
@@ -136,17 +159,11 @@ const events = computed(() => eventPage.value?.content ?? [])
 const hasFilter = computed(() =>
   Boolean(searchCondition.value.keyword || searchCondition.value.categoryId),
 )
-const resultSummary = computed(() => {
-  const { status, keyword } = searchCondition.value
-  const count = eventPage.value?.totalElements ?? 0
-  const summary = `${EVENT_STATUS_LABEL[status]} 이벤트 ${count}개`
-  return keyword ? `${summary} · '${keyword}' 검색 결과` : summary
-})
-
+// 처음 조회이거나 조회가 오래 걸릴 때만 "불러오는 중"을 보여주고, 빠른 조회에서는 이전 문구를 유지한다.
 const summaryText = computed(() => {
-  if (isLoading.value) return '불러오는 중…'
   if (errorMessage.value) return '이벤트를 불러오지 못했어요'
-  return resultSummary.value
+  if (isLoadingSlow.value || (isLoading.value && !eventPage.value)) return '불러오는 중…'
+  return loadedSummary.value
 })
 
 // 다른 화면으로 이동하는 중에 바뀐 쿼리로 목록을 다시 조회하지 않도록 이 화면일 때만 조회한다.
@@ -165,6 +182,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearTimeout(countdownRefetchTimerId)
+  clearTimeout(loadingIndicatorTimerId)
 })
 </script>
 
@@ -217,51 +235,57 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div v-if="errorMessage" class="state-box">
-        <BaseAlert tone="error">{{ errorMessage }}</BaseAlert>
-        <BaseButton variant="secondary" @click="fetchEvents">
-          <RefreshCw :size="18" aria-hidden="true" />
-          다시 시도
-        </BaseButton>
-      </div>
-
-      <div v-else-if="isLoading && !events.length" class="grid" aria-hidden="true">
-        <div v-for="index in 8" :key="index" class="skeleton-card">
-          <div class="skeleton-thumb" />
-          <div class="skeleton-line" />
-          <div class="skeleton-line short" />
+      <div class="results">
+        <div v-if="errorMessage" class="state-box">
+          <BaseAlert tone="error">{{ errorMessage }}</BaseAlert>
+          <BaseButton variant="secondary" @click="fetchEvents">
+            <RefreshCw :size="18" aria-hidden="true" />
+            다시 시도
+          </BaseButton>
         </div>
-      </div>
 
-      <div v-else-if="!events.length" class="state-box empty">
-        <img :src="chachaGreen" alt="" />
-        <h3>조건에 맞는 이벤트가 없어요</h3>
-        <p>
-          {{
-            hasFilter
-              ? '검색어나 카테고리를 바꿔서 다시 찾아볼까요?'
-              : '다른 판매 상태 탭도 확인해 보세요.'
-          }}
-        </p>
-        <BaseButton v-if="hasFilter" @click="resetFilters">조건 초기화</BaseButton>
-      </div>
+        <div
+          v-else-if="(isLoading && !eventPage) || (isLoadingSlow && !events.length)"
+          class="grid"
+          aria-hidden="true"
+        >
+          <div v-for="index in 8" :key="index" class="skeleton-card">
+            <div class="skeleton-thumb" />
+            <div class="skeleton-line" />
+            <div class="skeleton-line short" />
+          </div>
+        </div>
 
-      <template v-else>
-        <div class="grid" :class="{ refreshing: isLoading }">
-          <EventCard
-            v-for="event in events"
-            :key="event.eventId"
-            :event="event"
-            @countdown-end="handleCardCountdownEnd"
+        <div v-else-if="!events.length" class="state-box empty">
+          <img :src="chachaGreen" alt="" />
+          <h3>조건에 맞는 이벤트가 없어요</h3>
+          <p>
+            {{
+              hasFilter
+                ? '검색어나 카테고리를 바꿔서 다시 찾아볼까요?'
+                : '다른 판매 상태 탭도 확인해 보세요.'
+            }}
+          </p>
+          <BaseButton v-if="hasFilter" @click="resetFilters">조건 초기화</BaseButton>
+        </div>
+
+        <template v-else>
+          <div class="grid" :class="{ refreshing: isLoadingSlow }">
+            <EventCard
+              v-for="event in events"
+              :key="event.eventId"
+              :event="event"
+              @countdown-end="handleCardCountdownEnd"
+            />
+          </div>
+          <BasePagination
+            class="pagination"
+            :page="searchCondition.page"
+            :total-pages="eventPage?.totalPages ?? 0"
+            @change="handlePageChange"
           />
-        </div>
-        <BasePagination
-          class="pagination"
-          :page="searchCondition.page"
-          :total-pages="eventPage?.totalPages ?? 0"
-          @change="handlePageChange"
-        />
-      </template>
+        </template>
+      </div>
     </section>
   </DefaultLayout>
 </template>
@@ -337,6 +361,10 @@ onBeforeUnmount(() => {
   background: var(--color-green);
   color: var(--color-navy);
   font-weight: 900;
+}
+
+.results {
+  min-height: 420px;
 }
 
 .grid {
