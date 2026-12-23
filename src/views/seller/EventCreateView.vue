@@ -157,6 +157,7 @@ async function loadStores() {
   loadErrorMessage.value = ''
   isEventMissing.value = false
   originalEvent.value = null
+  hasRevertedSchedule.value = false
   try {
     if (isEdit.value) {
       await loadEditingEvent()
@@ -218,17 +219,18 @@ function getChangedScheduleFields() {
   )
 }
 
-// 화면을 연 채 잠금 시각이 지나면 일정 칸이 막혀 되돌릴 수 없다. 말없이 빼고 저장하지 않도록
-// 바꾼 일정을 원래 값으로 되돌리고 알린 뒤, 다시 저장하면 나머지 항목만 저장되게 한다.
-function revertLockedScheduleChanges() {
+// 화면을 연 채 잠금 시각이 지나면 일정 칸은 고칠 수 없게 된다. 바꾼 일정이 말없이 빠지지 않도록
+// 그 순간 원래 값으로 되돌리고, 일정 칸 위 작은 안내로 알린다. 제목·설명·이미지는 그대로 저장할 수 있다.
+const hasRevertedSchedule = ref(false)
+watch(isScheduleLocked, (locked) => {
+  if (!locked || !originalEvent.value) return
   const changedFields = getChangedScheduleFields()
-  if (!changedFields.length) return false
+  if (!changedFields.length) return
   for (const field of changedFields) {
     form[field.key] = toInputDateTime(originalEvent.value[field.key])
   }
-  scheduleServerError.value = `판매 시작 ${EVENT_SCHEDULE_LOCK_MINUTES}분 전이 되어 바꾼 일정을 원래대로 되돌렸어요. 다시 저장하면 제목·설명·이미지만 저장돼요.`
-  return true
-}
+  hasRevertedSchedule.value = true
+})
 
 // 수정은 바뀐 항목만 보낸다. 바뀌지 않은 일정까지 보내면 판매 시작이 가까울 때 서버가 거절한다(EVENT_UPDATE_RESTRICTED).
 function toUpdatePayload() {
@@ -260,7 +262,6 @@ async function handleSubmit() {
   serverError.value = ''
   scheduleServerError.value = ''
   if (titleError.value || imageUrlError.value || scheduleIssue.value || !form.storeId) return
-  if (isEdit.value && isScheduleLocked.value && revertLockedScheduleChanges()) return
 
   isSubmitting.value = true
   try {
@@ -420,11 +421,6 @@ watch(editingEventId, loadStores, { immediate: true })
             등록한 뒤에 추가하고, 판매가 시작되면 상품의 가격·재고·1인당 구매 한도는 바꿀 수 없어요.
           </p>
 
-          <BaseAlert v-if="isScheduleLocked" tone="info">
-            판매 시작 {{ EVENT_SCHEDULE_LOCK_MINUTES }}분 전부터는 일정을 바꿀 수 없어요.
-            제목·설명·이미지는 수정할 수 있어요.
-          </BaseAlert>
-
           <div class="timeline">
             <div class="timeline-bar" aria-hidden="true">
               <span
@@ -447,6 +443,12 @@ watch(editingEventId, loadStores, { immediate: true })
               </div>
             </div>
           </div>
+
+          <p v-if="isScheduleLocked" class="lock-tip" role="status">
+            판매 시작 {{ EVENT_SCHEDULE_LOCK_MINUTES }}분 전부터는 일정을 바꿀 수 없어요{{
+              hasRevertedSchedule ? '. 바꾼 일정은 원래대로 되돌렸어요' : ''
+            }}. 제목·설명·이미지는 수정할 수 있어요.
+          </p>
 
           <ol class="schedule-rows">
             <li
@@ -867,6 +869,27 @@ textarea:focus {
 }
 
 /* 에러 문구는 붉은 글자 대신 남색 글자 + 붉은 점으로 표시해 대비를 확보한다. */
+/* 에러 문구와 같이 붉은 점 + 남색 글자로 보여준다. 붉은 글자는 흰 배경에서 대비가 낮다. */
+.lock-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--color-navy);
+}
+
+.lock-tip::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--color-red);
+  flex-shrink: 0;
+}
+
 .field-error {
   display: flex;
   align-items: center;

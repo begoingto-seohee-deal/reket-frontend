@@ -46,7 +46,7 @@ const form = reactive({
   initialStock: '',
 })
 const hasTriedSubmit = ref(false)
-const lockedNotice = ref('')
+const hasRevertedLockedValues = ref(false)
 const formId = useId()
 const descriptionId = `${formId}-description`
 
@@ -65,7 +65,7 @@ function fillForm(product) {
   form.imageUrl = product?.imageUrl ?? ''
   Object.assign(form, toLockedFormValues(product))
   hasTriedSubmit.value = false
-  lockedNotice.value = ''
+  hasRevertedLockedValues.value = false
 }
 
 watch(open, (isOpen) => {
@@ -76,17 +76,17 @@ const isEdit = computed(() => Boolean(props.product))
 const isPriceLocked = computed(() => isEdit.value && props.saleStarted)
 const errors = computed(() => validateProductForm(form, { saleStarted: isPriceLocked.value }))
 
-// 모달을 연 채 판매가 시작되면 잠긴 칸을 되돌릴 수 없다. 말없이 빼고 저장하지 않도록
-// 바꾼 가격·한도·재고를 원래 값으로 되돌리고 알린 뒤, 다시 저장하면 나머지 항목만 저장되게 한다.
-function revertLockedChanges() {
+// 모달을 연 채 판매가 시작되면 잠긴 칸은 고칠 수 없게 된다. 바꾼 값이 말없이 빠지지 않도록
+// 그 순간 원래 값으로 되돌리고, 잠긴 칸 아래 작은 안내로 알린다. 나머지 항목은 그대로 저장할 수 있다.
+watch(isPriceLocked, (locked) => {
+  if (!locked || !open.value) return
   const original = toLockedFormValues(props.product)
-  const changedKeys = Object.keys(original).filter((key) => form[key] !== original[key])
-  if (!changedKeys.length) return false
+  const isChanged = Object.keys(original).some((key) => form[key] !== original[key])
+  if (!isChanged) return
   Object.assign(form, original)
-  lockedNotice.value =
-    '판매가 시작돼 바꾼 가격·1인당 구매 한도·재고를 원래대로 되돌렸어요. 다시 저장하면 이름·설명·이미지만 저장돼요.'
-  return true
-}
+  hasRevertedLockedValues.value = true
+})
+
 const visibleErrors = computed(() =>
   hasTriedSubmit.value
     ? errors.value
@@ -95,7 +95,6 @@ const visibleErrors = computed(() =>
 
 function handleSubmit() {
   hasTriedSubmit.value = true
-  if (isPriceLocked.value && revertLockedChanges()) return
   if (hasProductFormError(errors.value)) return
   emit('submit', {
     name: form.name.trim(),
@@ -120,11 +119,6 @@ function close() {
     @close="close"
   >
     <form :id="formId" class="form" novalidate @submit.prevent="handleSubmit">
-      <BaseAlert v-if="lockedNotice" tone="error">{{ lockedNotice }}</BaseAlert>
-      <BaseAlert v-else-if="isPriceLocked" tone="info">
-        판매가 시작돼 가격·1인당 구매 한도·재고는 바꿀 수 없어요. 이름·설명·이미지만 수정할 수
-        있어요.
-      </BaseAlert>
       <BaseInput
         v-model="form.name"
         label="상품 이름 *"
@@ -160,6 +154,14 @@ function close() {
           :error="visibleErrors.initialStock"
         />
       </div>
+      <p v-if="isPriceLocked" class="lock-tip" role="status">
+        {{
+          hasRevertedLockedValues
+            ? '판매가 시작돼 바꾼 가격·구매 한도·재고는 원래대로 되돌렸어요.'
+            : '판매가 시작돼 가격·구매 한도·재고는 바꿀 수 없어요.'
+        }}
+        이름·설명·이미지는 수정할 수 있어요.
+      </p>
       <BaseInput
         v-model="form.imageUrl"
         label="이미지 주소"
@@ -193,6 +195,28 @@ function close() {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
   align-items: start;
+}
+
+/* 에러 문구와 같이 붉은 점 + 남색 글자로 보여준다. 붉은 글자는 흰 배경에서 대비가 낮다. */
+.lock-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: calc(-1 * var(--space-2));
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--color-navy);
+}
+
+.lock-tip::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--color-red);
+  flex-shrink: 0;
 }
 
 .textarea-field {
