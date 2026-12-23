@@ -660,7 +660,7 @@ h2 {
 }
 .products li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
   background: var(--color-white);
   padding: 20px;
