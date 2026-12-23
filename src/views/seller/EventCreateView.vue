@@ -504,8 +504,8 @@ watch(editingEventId, loadStores, { immediate: true })
           <textarea id="event-description" v-model="form.description" class="textarea" rows="10" />
           <p id="ai-note" class="counter">
             {{
-              titleError
-                ? '이벤트 제목을 입력하면 차차가 소개글 초안을 써 드려요.'
+              titleError || !form.storeId
+                ? '상점을 고르고 이벤트 제목을 입력하면 차차가 소개글 초안을 써 드려요.'
                 : '차차가 AI로 소개글 초안을 써 드려요. 내용은 꼭 확인해 주세요.'
             }}
           </p>
