@@ -40,3 +40,13 @@ export function updateEvent(eventId, payload) {
 export function deleteEvent(eventId) {
   return client.delete(`/api/v1/events/${eventId}`)
 }
+
+// 상점 소유자만 조회한다. 상품 ID 오름차순, 삭제한 상품 제외, 상품이 없으면 빈 배열 (백엔드 #87)
+// 응답 data: [{ productId, name, totalStock, availableStock, holdStock, confirmedStock, pendingStock }]
+// totalStock은 나머지 네 값의 합. holdStock은 확정 전 주문과 확정 전 대기 배정, pendingStock은 대기자에게 갈 배정 보류.
+// 에러: 403 STORE_ACCESS_DENIED, 404 EVENT_NOT_FOUND
+export function getEventProductStocks(eventId) {
+  return client
+    .get(`/api/v1/events/${eventId}/products/stocks`)
+    .then((response) => response.data.data)
+}
