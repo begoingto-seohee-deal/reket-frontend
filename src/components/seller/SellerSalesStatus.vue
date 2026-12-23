@@ -358,6 +358,11 @@ defineExpose({ refresh })
   background: var(--color-sky);
 }
 
+.tile .meta {
+  /* 한글 설명이 단어 중간에서 끊기지 않게 한다. */
+  word-break: keep-all;
+}
+
 .tile dt {
   font: var(--font-label);
   color: var(--color-navy-soft);
@@ -504,6 +509,24 @@ defineExpose({ refresh })
   border-radius: var(--radius-card);
   background: var(--color-cream);
   text-align: center;
+}
+
+@media (max-width: 640px) {
+  /* 다섯 칸이 2·2·1로 놓여 한 칸이 남지 않게, 총 재고를 맨 위 한 줄로 둔다. */
+  .tile:first-child {
+    grid-column: 1 / -1;
+  }
+
+  /* 탭이 두 줄로 넘어가면 둥근 틀 안에서 한 개만 떨어진다. 한 줄로 두고 가로로 스크롤한다. */
+  .tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .tab {
+    flex-shrink: 0;
+  }
 }
 
 .skeleton {
